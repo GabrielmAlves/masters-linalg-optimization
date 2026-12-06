@@ -1,0 +1,366 @@
+\section{Questão 6 --- Estocástico, momento e métodos adaptativos}
+\label{sec:questao6}
+
+A perda empírica é $L(\vw) = \frac1N\sum_{i=1}^N\ell_i(\vw)$. No experimento da Parte E.1, usei o
+dataset D padronizado como na Questão 5 ($\vx_i = (1;\ \tilde x_{i1};\ \tilde x_{i2})$) e a perda
+quadrática $\ell_i(\vw) = (\vx_i\T\vw - y_i)^2$, com $\grad\ell_i(\vw) = 2(\vx_i\T\vw - y_i)\vx_i$.
+
+%-------------------------------------------------------------------------------
+\subsection{Mini-batch: viés e variância do estimador}
+
+O estimador de mini-batch é $\bm g_{\mathcal B}(\vw) = \frac1B\sum_{i\in\mathcal B}\grad\ell_i(\vw)$. Seguindo o
+enunciado, o lote é formado por $B$ sorteios uniformes e independentes \emph{com reposição}:
+$\mathcal B = (i_1, \dots, i_B)$, com $P(i_b = j) = 1/N$ para cada $j$.
+
+\paragraph{Não viés (A.1).} Para um único sorteio,
+$\E[\grad\ell_{i_b}(\vw)] = \sum_{j=1}^N\frac1N\grad\ell_j(\vw) = \grad L(\vw)$. Pela linearidade da
+esperança,
+\[
+  \E_{\mathcal B}[\bm g_{\mathcal B}(\vw)] = \frac1B\sum_{b=1}^B\E[\grad\ell_{i_b}(\vw)] = \frac1B\cdot B\,\grad L(\vw) = \grad L(\vw).
+\]
+
+\paragraph{Variância (A.2).} Para gradientes vetoriais, a variância é
+$\Var(\bm g) = \E\norm{\bm g - \E\bm g}^2$. Supomos
+\[
+  \Var(\grad\ell_{i_b}(\vw)) = \tfrac1N\textstyle\sum_j\norm{\grad\ell_j(\vw) - \grad L(\vw)}^2 = \sigma^2 .
+\]
+Escrevendo
+$\bm\xi_b = \grad\ell_{i_b}(\vw) - \grad L(\vw)$, os $\bm\xi_b$ são independentes, têm média zero e
+$\E\norm{\bm\xi_b}^2 = \sigma^2$. Então
+\[
+  \Var(\bm g_{\mathcal B}) = \E\Bigl\|\frac1B\sum_{b=1}^B\bm\xi_b\Bigr\|^2
+  = \frac{1}{B^2}\Bigl(\sum_b\E\norm{\bm\xi_b}^2 + \sum_{b\ne b'}\E[\bm\xi_b]\T\E[\bm\xi_{b'}]\Bigr)
+  = \frac{1}{B^2}\bigl(B\sigma^2 + 0\bigr) = \frac{\sigma^2}{B},
+\]
+em que os termos cruzados se anulam pela independência e pela média zero. Sem
+reposição, o estimador continua não viesado e a variância ganha o fator
+$\frac{N - B}{N - 1}$, que se anula em $B = N$ (lote completo $=$ gradiente exato).
+
+\paragraph{Compromisso.} O custo por iteração cresce linearmente com $B$, mas o desvio-padrão
+do ruído cai só como $1/\sqrt B$. Lotes pequenos dão muitas atualizações baratas e ruidosas
+por época, e avançam mais rápido longe do ótimo, onde o gradiente domina o ruído; lotes
+grandes (ou passos decrescentes) são necessários para a precisão final. Lotes moderados
+ainda aproveitam o paralelismo do hardware.
+
+%-------------------------------------------------------------------------------
+\subsection{Condições de Robbins--Monro}
+
+\paragraph{Enunciado (B.1).} Para a iteração estocástica $\vw_{t+1} = \vw_t - \alpha_t\bm g_t$, com
+$\E[\bm g_t\mid\vw_t] = \grad L(\vw_t)$ e variância limitada, as condições de Robbins--Monro são
+\[
+  \sum_{t=1}^\infty\alpha_t = \infty
+  \qquad\text{e}\qquad
+  \sum_{t=1}^\infty\alpha_t^2 < \infty .
+\]
+Sob elas (e hipóteses de regularidade, como convexidade forte), $\vw_t \to \vw^\ast$ quase
+certamente.
+
+\paragraph{Significado (B.2).} O modelo escalar
+$f(w) = \tfrac\lambda2 w^2$, com gradiente ruidoso $\lambda w_t + \xi_t$ ($\E\xi_t = 0$, $\Var\xi_t = \sigma^2$),
+mostra as duas condições com clareza:
+\[
+  w_{t+1} = (1 - \alpha_t\lambda)\,w_t - \alpha_t\xi_t
+  \quad\Longrightarrow\quad
+  w_{T} = \underbrace{\prod_{t<T}(1 - \alpha_t\lambda)\,w_0}_{\text{memória do início}}
+  \;-\; \underbrace{\sum_{t<T}\Bigl(\prod_{s=t+1}^{T-1}(1 - \alpha_s\lambda)\Bigr)\alpha_t\xi_t}_{\text{ruído acumulado}} .
+\]
+\begin{itemize}
+  \item \textbf{$\sum\alpha_t = \infty$ (alcance).} Com $0 < \alpha_t\lambda < 1$,
+        $\prod_t(1 - \alpha_t\lambda) \to 0$ se e só se $\sum_t\alpha_t = \infty$ (pois $\ln(1 - x) \approx -x$). Com soma
+        finita, a distância percorrida é limitada por $\sum_t\alpha_t\norm{\bm g_t}$, e o método pode
+        ``congelar'' antes de chegar ao ótimo.
+  \item \textbf{$\sum\alpha_t^2 < \infty$ (silêncio do ruído).} O ruído acumulado é uma soma de
+        termos independentes de média zero com variância da ordem de $\sigma^2\sum_t\alpha_t^2$; se a soma
+        converge, ele para de empurrar o iterado. Com passo constante, a variância
+        estacionária é $\frac{\alpha\sigma^2}{\lambda(2 - \alpha\lambda)} > 0$: o iterado oscila para sempre numa nuvem
+        de raio $\propto\sqrt\alpha$ em torno de $w^\ast$ (o script confirma esse valor em $2000$ cadeias).
+\end{itemize}
+
+\paragraph{Passos em lei de potência (B.3).} Para $\alpha_t = \alpha_0/t^\gamma$, com $\alpha_0 > 0$ e $\gamma > 0$,
+uso a série-$p$: $\sum_t t^{-p}$ converge se e só se $p > 1$. (Pelo teste da integral,
+$\int_1^\infty x^{-p}\,dx$ é finita exatamente para $p > 1$, e para $p = 1$ vale $\ln x \to \infty$.)
+\begin{itemize}
+  \item $\sum\alpha_t = \alpha_0\sum t^{-\gamma} = \infty$ $\iff$ $\gamma \le 1$;
+  \item $\sum\alpha_t^2 = \alpha_0^2\sum t^{-2\gamma} < \infty$ $\iff$ $2\gamma > 1$ $\iff$ $\gamma > \tfrac12$.
+\end{itemize}
+As duas valem simultaneamente se, e só se,
+\[
+  \boxed{\tfrac12 < \gamma \le 1} .
+\]
+Em $\gamma = \tfrac12$, a segunda soma é a série harmônica e diverge; em $\gamma > 1$, os passos
+somam um valor finito. O esquema $\alpha_t = \alpha_0/(1 + \gamma t)$ da Parte E.1 (outro uso da letra
+$\gamma$) se comporta como $\alpha_0/(\gamma t)$ para $t$ grande, ou seja, é o caso de expoente $1$, que
+satisfaz as duas condições.
+
+%-------------------------------------------------------------------------------
+\subsection{Momento de Polyak e Nesterov}
+
+Os dois métodos usam uma ``velocidade'' $\vv$:
+\[
+  \text{Polyak:}\ \vv_{t+1} = \beta\vv_t + \alpha\grad f(\vw_t);
+  \qquad
+  \text{NAG:}\ \vv_{t+1} = \beta\vv_t + \alpha\grad f(\vw_t - \beta\vv_t);
+  \qquad
+  \vw_{t+1} = \vw_t - \vv_{t+1} .
+\]
+
+\paragraph{Interpretação mecânica (C.1).} Considere uma bola de massa $m$ rolando sobre a
+superfície $f$, com atrito viscoso de coeficiente $\mu$:
+$m\ddot{\vw} = -\grad f(\vw) - \mu\dot{\vw}$. Discretizando com passo $h$,
+$\dot{\vw} \approx (\vw_{t+1} - \vw_t)/h$ e
+$\ddot{\vw} \approx (\vw_{t+1} - 2\vw_t + \vw_{t-1})/h^2$, e isolando $\vw_{t+1}$:
+\[
+  \vw_{t+1} = \vw_t + \underbrace{\frac{m}{m + \mu h}}_{\beta}(\vw_t - \vw_{t-1}) - \underbrace{\frac{h^2}{m + \mu h}}_{\alpha}\grad f(\vw_t),
+\]
+que é exatamente o método de Polyak (com $\vv_t = \vw_{t-1} - \vw_t$). A velocidade é o
+deslocamento acumulado, e $\beta \in [0, 1)$ é a fração dele que sobrevive a cada passo: muita
+massa ou pouco atrito dá $\beta \approx 1$; $\beta = 0$ é o GD, uma bola sem massa.
+
+\paragraph{Filtragem das oscilações (C.2).} Desenrolando a partir de $\vv_0 = \bm 0$,
+$\vv_{t+1} = \alpha\sum_{s=0}^{t}\beta^{t-s}\,\grad f(\vw_s)$, uma média móvel exponencial dos gradientes.
+Para uma componente constante (fundo do vale) e uma alternada (paredes do vale),
+\[
+  g_s = a:\ v_{t+1} = \alpha a\sum_{k=0}^{t}\beta^k \to \frac{\alpha a}{1 - \beta},
+  \qquad
+  g_s = (-1)^s a:\ \abs{v_{t+1}} = \alpha a\,\abs*{\sum_{k=0}^{t}(-\beta)^k} \to \frac{\alpha a}{1 + \beta}:
+\]
+com $\beta = 0{,}9$, a primeira é amplificada $10\times$ e a segunda atenuada para $0{,}53$, uma razão de
+$1/19$. Termos consecutivos de sinais opostos se cancelam: $\vv$ é um filtro passa-baixa.
+
+\paragraph{O ponto de antecipação do NAG (C.3).} $\vw_t - \beta\vv_t$ é para onde a inércia levaria o
+iterado sem gradiente, e o NAG avalia o gradiente \emph{lá}. Se a inércia vai passar do
+mínimo, o gradiente antecipado já aponta de volta e freia antes da ultrapassagem; o Polyak
+só percebe depois. Numa quadrática, $\grad f(\vw_t - \beta\vv_t) = \grad f(\vw_t) - \beta H\vv_t$: o NAG é o
+Polyak com um amortecimento extra $-\alpha\beta H\vv_t$, proporcional à curvatura (forte nas direções
+curvas, fraco nas planas).
+
+%-------------------------------------------------------------------------------
+\subsection{RMSProp e Adam}
+
+\paragraph{RMSProp como pré-condicionador diagonal (D.1).} Com
+$\bm s_t = \beta_2\bm s_{t-1} + (1 - \beta_2)\,\bm g_t\odot\bm g_t$ (chamo de $\bm s_t$ o segundo
+momento, para não confundir com a velocidade do momento), a atualização é
+\[
+  \vw_{t+1} = \vw_t - \alpha\,P_t\,\bm g_t,
+  \qquad
+  P_t = \diag\Bigl(\frac{1}{\sqrt{s_{t,1}} + \varepsilon}, \dots, \frac{1}{\sqrt{s_{t,d}} + \varepsilon}\Bigr).
+\]
+É o GD pré-condicionado da Questão 5 (C.3), com uma diagonal estimada dos próprios
+gradientes: $\sqrt{s_{t,j}}$ estima a escala (RMS) do gradiente na coordenada $j$, e o passo
+efetivo $\alpha\,g_{t,j}/\sqrt{s_{t,j}}$ tem ordem $\alpha$ em \emph{todas} as coordenadas. Se os gradientes da
+coordenada $j$ são multiplicados por $c_j$, $s_{t,j} \mapsto c_j^2 s_{t,j}$ e (com $\varepsilon = 0$) o passo não muda:
+é a padronização da Questão 5 feita automaticamente. Numa quadrática diagonal,
+$\sqrt{s_j} \approx \lambda_j\,\mathrm{RMS}(w_j)$, e o fator $1/\lambda_j$ aparece como no Jacobi. O $\varepsilon$ evita divisão por zero.
+
+\paragraph{Adam (D.2).} O Adam combina a média móvel dos gradientes (momento) com a
+normalização do RMSProp:
+$\bm m_t = \beta_1\bm m_{t-1} + (1 - \beta_1)\bm g_t$ e $\bm s_t = \beta_2\bm s_{t-1} + (1 - \beta_2)\bm g_t\odot\bm g_t$.
+
+\begin{proposicao}
+Com $\bm m_0 = \bm 0$, $\bm m_t = (1 - \beta_1)\sum_{i=1}^t\beta_1^{t-i}\bm g_i$ para todo $t \ge 1$.
+\end{proposicao}
+\begin{proof}
+Por indução. Para $t = 1$: $\bm m_1 = \beta_1\bm 0 + (1 - \beta_1)\bm g_1$. Se vale para $t - 1$,
+\[
+  \bm m_t = \beta_1(1 - \beta_1)\sum_{i=1}^{t-1}\beta_1^{t-1-i}\bm g_i + (1 - \beta_1)\bm g_t
+  = (1 - \beta_1)\Bigl(\sum_{i=1}^{t-1}\beta_1^{t-i}\bm g_i + \beta_1^0\bm g_t\Bigr)
+  = (1 - \beta_1)\sum_{i=1}^{t}\beta_1^{t-i}\bm g_i . \qedhere
+\]
+\end{proof}
+
+Sob estacionariedade, $\E[\bm g_i] = \E[\bm g_t]$ para todo $i$, e pela linearidade da esperança
+e pela soma da progressão geométrica,
+\[
+  \E[\bm m_t] = (1 - \beta_1)\sum_{i=1}^t\beta_1^{t-i}\,\E[\bm g_t]
+  = (1 - \beta_1)\,\frac{1 - \beta_1^t}{1 - \beta_1}\,\E[\bm g_t] = (1 - \beta_1^t)\,\E[\bm g_t].
+\]
+\textbf{Correção de viés.} Os pesos somam $1 - \beta_1^t < 1$, porque $\bm m_0 = \bm 0$ ``pesa'' $\beta_1^t$: com
+$\beta_1 = 0{,}9$, $\E[\bm m_1] = 0{,}1\,\E[\bm g]$. Para $\bm s_t$ vale o mesmo com $\beta_2 = 0{,}999$, um viés que dura
+milhares de passos. Dividir pelo fator torna as estimativas não viesadas:
+\[
+  \hat{\bm m}_t = \frac{\bm m_t}{1 - \beta_1^t},
+  \qquad
+  \hat{\bm s}_t = \frac{\bm s_t}{1 - \beta_2^t},
+  \qquad
+  \boxed{\vw_{t+1} = \vw_t - \alpha\,\frac{\hat{\bm m}_t}{\sqrt{\hat{\bm s}_t} + \varepsilon}}
+\]
+(coordenada a coordenada). Sem a correção, $\sqrt{\bm s_t}$ subestimado no início
+($\sqrt{1 - \beta_2^t} \ll 1 - \beta_1^t$) daria passos grandes demais; com ela, o primeiro passo é
+$\alpha\,\sign(\bm g_1)$ (com $\varepsilon \to 0$), qualquer que seja a escala do gradiente.
+
+%-------------------------------------------------------------------------------
+\subsection{SGD com diferentes tamanhos de lote}
+
+\paragraph{Configuração (E.1).} Dados padronizados (coluna de uns e $\tilde x_1, \tilde x_2$ com $s_j$
+de divisão por $N$, como na Questão 5), perda $L = \tfrac1N\sum_i(\vx_i\T\vw - y_i)^2$ e passo
+$\alpha_t = \alpha_0/(1 + \gamma t)$. O enunciado não fixa $\alpha_0$, $\gamma$, a inicialização nem a
+amostragem; escolhi $\vw_0 = \bm 0$, $t$ contando atualizações, $\alpha_0 = 0{,}1$ (abaixo de
+$2/\max_i(2\norm{\vx_i}^2) \approx 0{,}239$, o passo estável da pior perda individual) e $\gamma = 0{,}02$ (o passo
+cai $\approx 25\times$ em $1200$ atualizações). Em cada época, uma permutação das $6$ amostras é
+dividida em lotes de tamanho $B$; assim $B = 6$ é exatamente o lote completo, e há $1200$, $600$
+e $200$ atualizações para $B = 1, 2, 6$. Usei $20$ sementes ($42$ a $61$). A solução das
+equações normais nos dados padronizados é $\hw = (3{,}0167;\ 1{,}2169;\ -0{,}1448)$, com
+$L^\ast = 0{,}03986$; mapeada por $T$ (Questão 5), coincide com o $\hw$ da Questão 2.
+
+\begin{center}
+  \small
+  \begin{tabular}{cccc}
+    \toprule
+    $B$ & Atualizações & $\norm{\vw_{200} - \hw}$: mediana (máximo) & $L(\vw_{200}) - L^\ast$ \\
+    \midrule
+    $1$ & $1200$ & $7{,}0\times10^{-4}$ ($1{,}1\times10^{-3}$) & $5{,}3\times10^{-7}$ \\
+    $2$ & $600$  & $5{,}3\times10^{-4}$ ($1{,}0\times10^{-3}$) & $3{,}1\times10^{-7}$ \\
+    $6$ & $200$  & $2{,}7\times10^{-7}$ ($2{,}7\times10^{-7}$) & $6{,}9\times10^{-14}$ \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+\paragraph{Leitura.} A \cref{fig:q6-sgd} mostra os dois regimes da Parte A. No
+\textbf{início}, com $B = 1$ o erro cai para $\sim10^{-2}$ em cerca de $5$ épocas, muito antes do lote
+completo: longe do ótimo, muitos passos baratos valem mais que poucos exatos. No
+\textbf{fim}, $\grad L(\hw) = \bm 0$, mas os gradientes individuais não se anulam
+($\frac1N\sum_i\norm{\grad\ell_i(\hw)}^2 \approx 0{,}463$): esse ruído impõe um patamar perto de $10^{-3}$ para $B = 1, 2$,
+que só baixa à medida que $\alpha_t$ diminui (Robbins--Monro). Com $B = 6$ não há ruído, a trajetória é
+a mesma para todas as sementes e chega a $2{,}7\times10^{-7}$. O lote $B = 2$, com variância $2{,}5\times$
+menor por gradiente e metade das atualizações, fica no meio.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{q6_sgd.pdf}
+  \caption{SGD no dataset D padronizado, $200$ épocas, $\alpha_t = 0{,}1/(1 + 0{,}02\,t)$.
+    (a) Distância às equações normais por época (mediana e faixa mínimo--máximo de $20$
+    sementes). (b) Trajetórias nos pesos padronizados para uma semente (um ponto por
+    época). Os lotes pequenos avançam mais rápido no início e oscilam no fim; o lote
+    completo é determinístico e converge até $10^{-7}$.}
+  \label{fig:q6-sgd}
+\end{figure}
+
+%-------------------------------------------------------------------------------
+\subsection{Comparação na quadrática mal condicionada}
+
+\paragraph{Configuração (E.2).} A função é
+\[
+  f(w_1, w_2) = \tfrac12(100w_1^2 + w_2^2),
+  \qquad
+  \grad f = (100w_1;\ w_2),
+  \qquad
+  H = \diag(100, 1),
+\]
+com $\kappa = 100$ e mínimo em $\bm 0$. Parti de $\vw_0 = (10;\ 10)$ e parei quando
+$\norm{\vw_t} < 10^{-6}$. As coordenadas já são os modos, então a
+análise modal da Questão 5 se aplica diretamente.
+
+\begin{center}
+  \small
+  \begin{tabular}{lccc}
+    \toprule
+    Método & Iterações & Fator modal ($\lambda = 100$; $\lambda = 1$) & Trocas de sinal ($w_1$; $w_2$) \\
+    \midrule
+    GD, $\alpha^\ast = 2/101$ & $824$ & $-\tfrac{99}{101}$;\ $+\tfrac{99}{101}$ & $824$;\ $0$ \\
+    Polyak, $\alpha = 0{,}01$, $\beta = 0{,}9$ & $302$ & $\abs{z} = \sqrt{0{,}9}$ nos dois & $103$;\ $8$ \\
+    NAG, $\alpha = 0{,}01$, $\beta = 0{,}9$ & $209$ & $0$;\ $\abs{z} = \sqrt{0{,}891}$ & $0$;\ $5$ \\
+    Adam, $\alpha = 0{,}1$ & $353$ & --- (não linear) & $1$;\ $1$ \\
+    Newton & $1$ & $0$;\ $0$ & $0$;\ $0$ \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+\paragraph{GD com o passo de Chebyshev.} Com $\alpha^\ast = 2/(100 + 1) = 2/101$, os fatores
+modais são $1 - \tfrac{200}{101} = -\tfrac{99}{101}$ e $1 - \tfrac{2}{101} = \tfrac{99}{101}$. Os dois têm o mesmo módulo
+$\rho^\ast = \tfrac{\kappa-1}{\kappa+1} = \tfrac{99}{101}$, então $\norm{\vw_k} = (99/101)^k\norm{\vw_0}$ \emph{exatamente}, e o número
+de iterações sai em forma fechada:
+\[
+  k = \Bigl\lceil\frac{\ln(10\sqrt2/10^{-6})}{\ln(101/99)}\Bigr\rceil = \lceil 823{,}2\rceil = 824,
+\]
+que é o valor observado. O fator negativo em $w_1$ faz essa coordenada trocar de sinal
+em \emph{todas} as $824$ iterações: é o ziguezague clássico entre as paredes do vale
+(\cref{fig:q6-quad}(a)), enquanto $w_2$ desce monotonamente e devagar.
+
+\paragraph{Polyak.} Para um modo de curvatura $\lambda$, eliminando $\vv$ obtenho
+$w_{t+1} = (1 + \beta - \alpha\lambda)w_t - \beta w_{t-1}$, com polinômio característico
+$z^2 - (1 + \beta - \alpha\lambda)z + \beta = 0$. O produto das raízes é $\beta$. Quando elas são complexas, o que
+acontece se $(1 - \sqrt\beta)^2 < \alpha\lambda < (1 + \sqrt\beta)^2$, isto é, $0{,}0026 < \alpha\lambda < 3{,}90$, ambas têm módulo
+$\sqrt\beta$. Com $\alpha\lambda = 1$ e $\alpha\lambda = 0{,}01$, os \emph{dois} modos estão nessa faixa (regime
+subamortecido) e contraem pelo mesmo fator $\sqrt{0{,}9} \approx 0{,}949$: o momento iguala as
+velocidades dos modos rápido e lento, ao preço de oscilações (ângulos de $61{,}7^\circ$ e $5{,}1^\circ$, que
+preveem $104$ e $8$ trocas de sinal, contra $103$ e $8$ observadas; a estimativa de $312$
+iterações também é próxima das $302$).
+
+\paragraph{NAG.} Com o gradiente no ponto antecipado, a recorrência modal fica
+$w_{t+1} = (1 - \alpha\lambda)\bigl[(1 + \beta)w_t - \beta w_{t-1}\bigr]$, com polinômio
+$z^2 - (1 - \alpha\lambda)(1 + \beta)z + (1 - \alpha\lambda)\beta = 0$. No modo $\lambda = 100$, $\alpha\lambda = 1$ zera o polinômio todo: as
+duas raízes são nulas, e de fato $w_1 = 0$ \emph{exatamente} a partir da primeira iteração
+($w_{1,1} = 10 - 0{,}01\cdot1000 = 0$): é o freio adaptativo do item C.3 levado ao extremo. No modo
+$\lambda = 1$, as raízes têm módulo $\sqrt{0{,}99\cdot0{,}9} \approx 0{,}944 < \sqrt{0{,}9}$, um pouco mais rápido que o Polyak.
+Resultado: $209$ iterações, sem ziguezague transversal (os ``dentes'' da \cref{fig:q6-quad}b são
+passagens de $w_2$ por zero).
+
+\paragraph{Adam.} O primeiro passo é $\alpha\,\sign(\bm g_1) = (0{,}1;\ 0{,}1)$, e enquanto o gradiente não muda
+de sinal, $\hat{\bm m}_t/\sqrt{\hat{\bm s}_t} \approx \sign(\bm g_t)$: o Adam desce pela diagonal com passo $\approx 0{,}1$ por coordenada,
+\emph{ignorando} a diferença de curvatura (a normalização apaga o fator $100$), e gasta $\approx 100$
+iterações só para percorrer a distância $10$. Perto do ótimo, $\hat{\bm s}_t$ guarda a memória dos
+gradientes grandes ($\beta_2 = 0{,}999$), o que suaviza a chegada. O total ($353$) fica entre o
+momento e o GD: o Adam normaliza a magnitude dos gradientes, mas não estima a curvatura.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{q6_quadratica.pdf}
+  \caption{Quadrática $\tfrac12(100w_1^2 + w_2^2)$ a partir de $(10, 10)$. (a) Primeiras $120$ iterações:
+    o GD com $\alpha^\ast$ ziguezagueia em $w_1$; o Polyak espirala; o NAG zera $w_1$ no primeiro
+    passo e desce pelo eixo; o Adam desce pela diagonal com passos $\approx\alpha$ (coberto pelo
+    segmento do Newton, que vai direto ao mínimo). (b) $\norm{\vw_t}$ até a parada.}
+  \label{fig:q6-quad}
+\end{figure}
+
+%-------------------------------------------------------------------------------
+\subsection{Método de Newton}
+
+\paragraph{Uma iteração (E.3).} Para $f(\vw) = \tfrac12\vw\T H\vw - \bm b\T\vw$ (aqui $\bm b = \bm 0$), com
+$H \succ 0$, o gradiente é $H\vw - \bm b$ e a Hessiana é $H$, constante. A partir de qualquer
+$\vw_0$,
+\[
+  \vw_1 = \vw_0 - H\inv(H\vw_0 - \bm b) = \vw_0 - \vw_0 + H\inv\bm b = H\inv\bm b = \vw^\ast .
+\]
+Neste caso, $\vw_1 = (10;\ 10) - \diag(\tfrac1{100}, 1)(1000;\ 10) = (0;\ 0)$, exatamente, em ponto
+flutuante. Isso não depende de $\kappa$: Newton minimiza o modelo de Taylor de segunda ordem,
+que para uma quadrática é a própria $f$; equivalentemente, é o pré-condicionamento perfeito
+($M = H$), que leva todos os fatores modais $1 - \lambda_i/\lambda_i$ a zero. O preço é o custo: $O(d^3)$ por
+iteração e $O(d^2)$ de memória, contra $O(d)$ do Adam, inviável com milhões de parâmetros. Para
+funções não quadráticas, o Newton precisa de várias iterações e de salvaguardas longe do ótimo.
+
+%-------------------------------------------------------------------------------
+\subsection{Validação numérica}
+
+O script \texttt{src/questao6.py} confere a teoria por enumeração exata de todos os lotes e
+por simulação. As tolerâncias das conferências estocásticas são compatíveis com o erro
+amostral; as determinísticas ficam entre $10^{-12}$ e $10^{-16}$.
+\begin{center}
+  \small
+  \begin{tabular}{lcc}
+    \toprule
+    Conferência & Erro & Tolerância \\
+    \midrule
+    A: $\E[\bm g_{\mathcal B}] = \grad L$ e $\Var = \sigma^2/B$, enumerando os $N^B$ lotes ($B = 1, 2, 3$) & $5{,}3\times10^{-15}$ & $10^{-14}$ \\
+    B: variância estacionária com $\alpha$ constante ($2000$ cadeias, relativo) & $9{,}4\times10^{-4}$ & $0{,}1$ \\
+    D: expansão de $\bm m_t$ ($t \le 50$); $\hat{\bm m}_5$ não viesado (Monte Carlo) & $1{,}3\times10^{-4}$ & $2\times10^{-2}$ \\
+    E.1: $T\hw_{\text{pad}} = \hw$ (Q2); $\norm{\vw_{200} - \hw}$ com $B = 6$ & $2{,}7\times10^{-7}$ & $10^{-6}$ \\
+    E.2: GD com razão $99/101$ e $824$ iterações; raízes do Polyak e do NAG & $3{,}3\times10^{-16}$ & $10^{-12}$ \\
+    E.2--E.3: NAG zera $w_1$ em $t = 1$; Newton dá $\vw_1 = \bm 0$ & $0$ & $10^{-15}$ \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+%-------------------------------------------------------------------------------
+\subsection{Discussão}
+
+\begin{itemize}
+  \item O mini-batch é não viesado, com ruído que cai como $1/\sqrt B$ e custo que cresce como
+        $B$: lotes pequenos chegam rápido perto do ótimo e param num patamar de ruído que só
+        diminui com o passo, como pedem as condições de Robbins--Monro.
+  \item Na quadrática com $\kappa = 100$, o momento troca o ziguezague do GD ($824$ iterações)
+        por oscilações amortecidas ($302$); o NAG acrescenta um freio proporcional à curvatura
+        ($209$); o Adam é robusto à escala, mas não estima curvatura ($353$).
+  \item O Newton usa a curvatura exata e resolve qualquer quadrática em um passo. Os outros
+        métodos são aproximações baratas desse pré-condicionador ideal: a padronização e o
+        Jacobi (Questão 5), a diagonal empírica do RMSProp e do Adam, e a inércia do momento.
+\end{itemize}

@@ -1,0 +1,472 @@
+\section{Questão 3 --- Projeção, teorema espectral e SVD}
+\label{sec:questao3}
+
+Nesta questão uso a matriz-brinquedo $A = \mathcal{A}$ e o vetor $\vy_A$ da
+Seção 2.2 do enunciado:
+\[
+  A =
+  \begin{bmatrix} 1 & 1 \\ 0 & 1 \\ 1 & 0 \end{bmatrix} = [\,\bm a_1 \;\; \bm a_2\,] \in \R^{3\times 2},
+  \qquad
+  \vy_A = \begin{bmatrix} 4 \\ 1 \\ 1 \end{bmatrix} \in \R^{3}.
+\]
+O sistema $A\vw = \vy_A$ tem $3$ equações e $2$ incógnitas (sobredeterminado). As
+colunas $\bm a_1 = (1;0;1)\T$ e $\bm a_2 = (1;1;0)\T$ não são múltiplas uma da
+outra, logo $\rk(A) = 2$ e $\Col(A)$ é um plano em $\R^3$.
+
+%-------------------------------------------------------------------------------
+\subsection{Projeção ortogonal sobre $\Col(A)$}
+
+\paragraph{Condição de pertinência (A.1).} Todo vetor de $\Col(A)$ tem a forma
+\[
+  A\begin{bmatrix} a \\ b \end{bmatrix} = a\begin{bmatrix} 1 \\ 0 \\ 1 \end{bmatrix} + b\begin{bmatrix} 1 \\ 1 \\ 0 \end{bmatrix}
+  = \begin{bmatrix} a + b \\ b \\ a \end{bmatrix}, \qquad a, b \in \R .
+\]
+A primeira coordenada é sempre a soma das outras duas. Reciprocamente, se
+$\bm v = (v_1; v_2; v_3)\T$ satisfaz $v_1 = v_2 + v_3$, basta tomar $a = v_3$ e
+$b = v_2$ para obter $\bm v = A(a; b)\T$. Assim,
+\[
+  \Col(A) = \{\bm v \in \R^3 : v_1 - v_2 - v_3 = 0\} = \{\bm v : \bm n\T\bm v = 0\},
+  \qquad \bm n = (1;\ -1;\ -1)\T .
+\]
+O vetor $\bm n$ é normal ao plano: $\bm n\T\bm a_1 = 1 - 0 - 1 = 0$ e
+$\bm n\T\bm a_2 = 1 - 1 - 0 = 0$. Para $\vy_A$:
+\[
+  \bm n\T\vy_A = 4 - 1 - 1 = 2 \neq 0 \quad\Longrightarrow\quad \vy_A \notin \Col(A),
+\]
+e o sistema $A\vw = \vy_A$ não tem solução (pelo teorema de Rouché--Capelli,
+$\rk(A) = 2 < 3 = \rk([A\,|\,\vy_A])$).
+
+\paragraph{Equações normais.} Com os produtos internos entre colunas,
+\[
+  A\T A =
+  \begin{bmatrix}
+    \bm a_1\T\bm a_1 & \bm a_1\T\bm a_2 \\
+    \bm a_2\T\bm a_1 & \bm a_2\T\bm a_2
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    1 + 0 + 1 & 1 + 0 + 0 \\
+    1 + 0 + 0 & 1 + 1 + 0
+  \end{bmatrix}
+  =
+  \begin{bmatrix} 2 & 1 \\ 1 & 2 \end{bmatrix},
+\]
+\[
+  A\T\vy_A =
+  \begin{bmatrix} 1\cdot4 + 0\cdot1 + 1\cdot1 \\ 1\cdot4 + 1\cdot1 + 0\cdot1 \end{bmatrix}
+  =
+  \begin{bmatrix} 5 \\ 5 \end{bmatrix},
+\]
+e as equações normais $A\T A\,\hw = A\T\vy_A$ são
+\[
+  \begin{cases}
+    2\hat w_1 + \hat w_2 = 5 \\
+    \hat w_1 + 2\hat w_2 = 5 .
+  \end{cases}
+\]
+
+\paragraph{Solução e projeção (A.2).} Fazendo $L_2 \leftarrow 2L_2 - L_1$:
+$(4 - 1)\hat w_2 = 10 - 5$, logo $\hat w_2 = \tfrac53$. Substituindo na primeira,
+$2\hat w_1 = 5 - \tfrac53 = \tfrac{10}{3}$, logo $\hat w_1 = \tfrac53$. Equivalentemente,
+com $\det(A\T A) = 4 - 1 = 3$,
+\[
+  \hw = (A\T A)\inv A\T\vy_A
+  = \frac13\begin{bmatrix} 2 & -1 \\ -1 & 2 \end{bmatrix}\begin{bmatrix} 5 \\ 5 \end{bmatrix}
+  = \frac13\begin{bmatrix} 5 \\ 5 \end{bmatrix}
+  = \boxed{\begin{bmatrix} 5/3 \\ 5/3 \end{bmatrix}} .
+\]
+A projeção ortogonal de $\vy_A$ sobre $\Col(A)$ é
+\[
+  \hy = A\hw = \tfrac53\,\bm a_1 + \tfrac53\,\bm a_2
+  = \begin{bmatrix} 5/3 + 5/3 \\ 5/3 \\ 5/3 \end{bmatrix}
+  = \boxed{\begin{bmatrix} 10/3 \\ 5/3 \\ 5/3 \end{bmatrix}},
+\]
+que de fato pertence ao plano: $\tfrac{10}{3} - \tfrac53 - \tfrac53 = 0$.
+
+\paragraph{Matriz de projeção.} A projeção vale para qualquer vetor através de
+$\Pi = A(A\T A)\inv A\T$ (uso $\Pi$ para não confundir com o fator $P$ da
+decomposição polar, na Parte D):
+\[
+  \Pi = \frac13
+  \begin{bmatrix} 1 & 1 \\ 0 & 1 \\ 1 & 0 \end{bmatrix}
+  \begin{bmatrix} 2 & -1 \\ -1 & 2 \end{bmatrix}
+  \begin{bmatrix} 1 & 0 & 1 \\ 1 & 1 & 0 \end{bmatrix}
+  = \frac13
+  \begin{bmatrix} 1 & 1 \\ -1 & 2 \\ 2 & -1 \end{bmatrix}
+  \begin{bmatrix} 1 & 0 & 1 \\ 1 & 1 & 0 \end{bmatrix}
+  = \frac13
+  \begin{bmatrix} 2 & 1 & 1 \\ 1 & 2 & -1 \\ 1 & -1 & 2 \end{bmatrix}
+  = I - \frac{\bm n\bm n\T}{\bm n\T\bm n} .
+\]
+$\Pi$ é simétrica e idempotente ($\Pi^2 = \Pi$), e $\tr(\Pi) = \tfrac{2+2+2}{3} = 2 = \rk(A)$.
+A última forma mostra que projetar no plano é retirar a componente na direção da
+normal. Conferindo: $\Pi\vy_A = \tfrac13(8 + 1 + 1;\ 4 + 2 - 1;\ 4 - 1 + 2)\T = \hy$.
+
+\paragraph{Resíduo e complemento ortogonal (A.3).}
+\[
+  \he = \vy_A - \hy
+  = \begin{bmatrix} 4 - 10/3 \\ 1 - 5/3 \\ 1 - 5/3 \end{bmatrix}
+  = \begin{bmatrix} 2/3 \\ -2/3 \\ -2/3 \end{bmatrix}
+  = \tfrac23\,\bm n .
+\]
+\begin{itemize}
+  \item \textbf{$A\T\he = \bm 0$.} Diretamente,
+        \[
+          A\T\he =
+          \begin{bmatrix} 1 & 0 & 1 \\ 1 & 1 & 0 \end{bmatrix}
+          \begin{bmatrix} 2/3 \\ -2/3 \\ -2/3 \end{bmatrix}
+          = \begin{bmatrix} \tfrac23 + 0 - \tfrac23 \\ \tfrac23 - \tfrac23 + 0 \end{bmatrix}
+          = \begin{bmatrix} 0 \\ 0 \end{bmatrix}.
+        \]
+        (Em geral, $A\T\he = A\T\vy_A - A\T A\hw = \bm 0$ pelas equações normais.) Logo
+        $\he \in \Col(A)^\perp = \Null(A\T)$, que tem dimensão $3 - 2 = 1$ e é a reta gerada por
+        $\bm n$: por isso $\he = \tfrac{\bm n\T\vy_A}{\bm n\T\bm n}\,\bm n = \tfrac23\,\bm n$.
+  \item \textbf{Decomposição em soma direta.} $\R^3 = \Col(A) \oplus \Col(A)^\perp$, e
+        \[
+          \underbrace{\begin{bmatrix} 4 \\ 1 \\ 1 \end{bmatrix}}_{\vy_A}
+          = \underbrace{\begin{bmatrix} 10/3 \\ 5/3 \\ 5/3 \end{bmatrix}}_{\hy \,\in\, \Col(A)}
+          + \underbrace{\begin{bmatrix} 2/3 \\ -2/3 \\ -2/3 \end{bmatrix}}_{\he \,\in\, \Col(A)^\perp} .
+        \]
+        A decomposição é única, pois $\Col(A) \cap \Col(A)^\perp = \{\bm 0\}$. Pitágoras confere:
+        $\norm{\vy_A}^2 = 16 + 1 + 1 = 18$ e
+        $\norm{\hy}^2 + \norm{\he}^2 = \tfrac{100 + 25 + 25}{9} + \tfrac{4 + 4 + 4}{9}
+        = \tfrac{150}{9} + \tfrac{12}{9} = 18$.
+\end{itemize}
+A distância de $\vy_A$ ao plano é $\norm{\he} = \tfrac{2}{\sqrt3} \approx 1{,}1547$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.42\linewidth]{q3_projecao.pdf}
+  \caption{O plano $\Col(A)$ (gerado por $\bm a_1$ e $\bm a_2$), o vetor $\vy_A$ fora
+    dele, sua projeção $\hy$ e o resíduo $\he$, perpendicular ao plano.}
+  \label{fig:q3-projecao}
+\end{figure}
+
+%-------------------------------------------------------------------------------
+\subsection{Decomposição espectral de $S = A\T A$}
+
+\paragraph{Autovalores (B.1).} Com $S = \begin{bmatrix} 2 & 1 \\ 1 & 2 \end{bmatrix}$,
+\[
+  \det(S - \lambda I) =
+  \begin{vmatrix} 2 - \lambda & 1 \\ 1 & 2 - \lambda \end{vmatrix}
+  = (2 - \lambda)^2 - 1 = \lambda^2 - 4\lambda + 3 = (\lambda - 3)(\lambda - 1) = 0,
+\]
+logo $\lambda_1 = 3$ e $\lambda_2 = 1$ (pela fórmula de Bhaskara,
+$\lambda = \tfrac{4 \pm \sqrt{16 - 12}}{2} = 2 \pm 1$). Confere:
+$\lambda_1 + \lambda_2 = 4 = \tr(S)$ e $\lambda_1\lambda_2 = 3 = \det(S)$.
+
+\paragraph{Autovetores.}
+\begin{itemize}
+  \item $\lambda_1 = 3$: $(S - 3I)\bm q = \begin{bmatrix} -1 & 1 \\ 1 & -1 \end{bmatrix}\bm q = \bm 0$
+        dá $q_1 = q_2$. Normalizando, $\bm q_1 = \tfrac{1}{\sqrt2}(1;\ 1)\T$.
+  \item $\lambda_2 = 1$: $(S - I)\bm q = \begin{bmatrix} 1 & 1 \\ 1 & 1 \end{bmatrix}\bm q = \bm 0$
+        dá $q_1 = -q_2$. Normalizando, $\bm q_2 = \tfrac{1}{\sqrt2}(1;\ -1)\T$.
+\end{itemize}
+(O sinal de cada autovetor é arbitrário; fixei a primeira componente positiva.)
+Os dois são ortogonais, $\bm q_1\T\bm q_2 = \tfrac12(1 - 1) = 0$, como garante o
+teorema espectral para autovalores distintos de uma matriz simétrica.
+
+\paragraph{Decomposição $S = Q\Lambda Q\T$.} Com
+\[
+  Q = [\,\bm q_1 \;\; \bm q_2\,] = \frac{1}{\sqrt2}\begin{bmatrix} 1 & 1 \\ 1 & -1 \end{bmatrix},
+  \qquad
+  \Lambda = \begin{bmatrix} 3 & 0 \\ 0 & 1 \end{bmatrix},
+\]
+tem-se $Q\T Q = \tfrac12\big[\begin{smallmatrix} 2 & 0 \\ 0 & 2 \end{smallmatrix}\big] = I$ e
+\[
+  Q\Lambda Q\T = 3\,\bm q_1\bm q_1\T + 1\,\bm q_2\bm q_2\T
+  = \tfrac32\begin{bmatrix} 1 & 1 \\ 1 & 1 \end{bmatrix} + \tfrac12\begin{bmatrix} 1 & -1 \\ -1 & 1 \end{bmatrix}
+  = \begin{bmatrix} 2 & 1 \\ 1 & 2 \end{bmatrix} = S .
+\]
+Geometricamente, $S$ estica por $3$ a direção da diagonal $(1;1)$ e preserva a direção $(1;-1)$.
+
+%-------------------------------------------------------------------------------
+\subsection{$S$ é definida positiva}
+
+\begin{proposicao}
+  $S = A\T A \succ 0$, isto é, $\vw\T S\vw > 0$ para todo $\vw \neq \bm 0$.
+\end{proposicao}
+
+\paragraph{Prova pela forma quadrática (B.2).} Para $\vw = (w_1; w_2)\T$,
+\[
+  \vw\T S\vw = 2w_1^2 + 2w_1w_2 + 2w_2^2 = w_1^2 + w_2^2 + (w_1 + w_2)^2 .
+\]
+Cada parcela é $\ge 0$, e a soma só se anula se $w_1 = w_2 = 0$. Logo
+$\vw\T S\vw > 0$ para $\vw \neq \bm 0$. A mesma conclusão vem da estrutura de Gram:
+$\vw\T A\T A\vw = \norm{A\vw}_2^2 \ge 0$, com igualdade só se $A\vw = \bm 0$, o que
+exige $\vw = \bm 0$ porque as colunas de $A$ são independentes ($\rk(A) = 2$).
+
+\paragraph{Prova pelos autovalores.} Escrevendo $\vw = Q\bm z$ (mudança para a base
+ortonormal dos autovetores, com $\bm z = Q\T\vw \neq \bm 0$ quando $\vw \neq \bm 0$):
+\[
+  \vw\T S\vw = \bm z\T Q\T Q\Lambda Q\T Q\bm z = \bm z\T\Lambda\bm z = 3z_1^2 + z_2^2 > 0 .
+\]
+Ou seja, uma matriz simétrica é definida positiva se, e somente se, todos os seus
+autovalores são positivos, e aqui $\lambda_1 = 3 > 0$ e $\lambda_2 = 1 > 0$.
+Como $\norm{\bm z} = \norm{\vw}$, a mesma conta dá os limites do quociente de Rayleigh,
+\[
+  1 = \lmin \;\le\; \frac{\vw\T S\vw}{\vw\T\vw} \;\le\; \lmax = 3,
+\]
+com os extremos atingidos em $\bm q_2$ e $\bm q_1$. Esse fato é usado no item seguinte.
+
+%-------------------------------------------------------------------------------
+\subsection{Número de condição: $\kappa(S) = \kappa(A)^2$}
+
+\paragraph{Valores (B.3).} Para $S$ simétrica definida positiva,
+$\kappa(S) = \norm{S}_2\norm{S\inv}_2 = \lmax/\lmin$, logo
+\[
+  \kappa(S) = \frac{3}{1} = 3 .
+\]
+Para a matriz retangular $A$, $\kappa(A) = \sigma_{\max}/\sigma_{\min}$, onde os
+valores singulares são as raízes dos autovalores de $A\T A$:
+$\sigma_1 = \sqrt3$ e $\sigma_2 = 1$ (eles reaparecem na SVD, na Parte C). Logo
+\[
+  \kappa(A) = \frac{\sqrt3}{1} = \sqrt3 \approx 1{,}7321
+  \qquad\text{e}\qquad
+  \kappa(A)^2 = 3 = \kappa(S) .
+\]
+
+\begin{proposicao}
+  Se $A \in \R^{m\times n}$ tem posto coluna completo, então
+  $\kappa(A\T A) = \kappa(A)^2$.
+\end{proposicao}
+\begin{proof}
+  Os valores singulares extremos de $A$ são o maior e o menor fator de alongamento:
+  $\sigma_{\max} = \max_{\vw\neq\bm 0}\norm{A\vw}/\norm{\vw}$ e
+  $\sigma_{\min} = \min_{\vw\neq\bm 0}\norm{A\vw}/\norm{\vw}$. Elevando ao quadrado,
+  \[
+    \frac{\norm{A\vw}_2^2}{\norm{\vw}_2^2} = \frac{\vw\T A\T A\vw}{\vw\T\vw}
+  \]
+  é o quociente de Rayleigh de $S = A\T A$, que, pelo argumento do item anterior
+  (com $S = Q\Lambda Q\T$), varia exatamente no intervalo $[\lmin(S), \lmax(S)]$.
+  Logo $\sigma_{\max}^2 = \lmax(S)$ e $\sigma_{\min}^2 = \lmin(S) > 0$, e
+  \[
+    \kappa(A\T A) = \frac{\lmax(S)}{\lmin(S)} = \frac{\sigma_{\max}^2}{\sigma_{\min}^2}
+    = \Big(\frac{\sigma_{\max}}{\sigma_{\min}}\Big)^2 = \kappa(A)^2 . \qedhere
+  \]
+\end{proof}
+
+\paragraph{Consequências práticas.} Em ponto flutuante
+($\varepsilon \approx 2{,}2\times10^{-16}$), um método estável aplicado a uma matriz de
+condição $\kappa$ perde cerca de $\log_{10}\kappa$ dígitos.
+\begin{itemize}
+  \item \textbf{Equações normais} trabalham com $\kappa(A)^2$: $\kappa(A) = 10^{8}$ vira
+        $\kappa(A\T A) = 10^{16} \approx 1/\varepsilon$, e a informação já se perde ao formar
+        $A\T A$, antes de qualquer resolução.
+  \item \textbf{QR} ($A = Q_AR$, resolve $R\vw = Q_A\T\vy$) e \textbf{SVD}
+        ($\hw = V\Sigma\inv U\T\vy$) trabalham com $\kappa(R) = \kappa(A)$, pois matrizes
+        ortogonais preservam normas. A SVD ainda permite descartar valores singulares
+        minúsculos (o \texttt{rcond} de \texttt{np.linalg.lstsq}), e é a mais robusta,
+        inclusive com deficiência de posto.
+\end{itemize}
+Aqui $\kappa(A)^2 = 3$ e as três abordagens empatam. Na matriz de Läuchli
+$\big[\begin{smallmatrix} 1 & 1 \\ \delta & 0 \\ 0 & \delta \end{smallmatrix}\big]$ com
+$\delta = 10^{-7}$ ($\kappa \approx 1{,}4\times10^{7}$), o script obtém erro de
+$2{,}2\times10^{-2}$ pelas equações normais, contra $8\times10^{-12}$ por SVD e
+$2\times10^{-10}$ por QR.
+
+%-------------------------------------------------------------------------------
+\subsection{SVD reduzida}
+
+\paragraph{Construção passo a passo (C.1).} A SVD reduzida de $A \in \R^{3\times2}$
+de posto $2$ tem a forma $A = U\Sigma V\T$, com $U \in \R^{3\times 2}$ de colunas
+ortonormais, $\Sigma \in \R^{2\times2}$ diagonal e $V \in \R^{2\times2}$ ortogonal.
+Ela sai da decomposição espectral de $A\T A$, já obtida no item B.1.
+\begin{enumerate}
+  \item \textbf{Valores singulares.} $\sigma_i = \sqrt{\lambda_i(A\T A)}$, em ordem
+        decrescente:
+        \[
+          \sigma_1 = \sqrt3 \approx 1{,}7321, \qquad \sigma_2 = \sqrt1 = 1, \qquad
+          \Sigma = \begin{bmatrix} \sqrt3 & 0 \\ 0 & 1 \end{bmatrix}.
+        \]
+  \item \textbf{Vetores singulares à direita.} São os autovetores unitários de
+        $A\T A$, ou seja, $V = Q$:
+        \[
+          \bm v_1 = \tfrac{1}{\sqrt2}(1;\ 1)\T, \qquad
+          \bm v_2 = \tfrac{1}{\sqrt2}(1;\ -1)\T, \qquad
+          V = \frac{1}{\sqrt2}\begin{bmatrix} 1 & 1 \\ 1 & -1 \end{bmatrix}.
+        \]
+  \item \textbf{Vetores singulares à esquerda.} $\bm u_i = \tfrac{1}{\sigma_i}A\bm v_i$:
+        \begin{align*}
+          \bm u_1 &= \frac{1}{\sqrt3}\cdot\frac{1}{\sqrt2}
+                     \begin{bmatrix} 1 & 1 \\ 0 & 1 \\ 1 & 0 \end{bmatrix}\begin{bmatrix} 1 \\ 1 \end{bmatrix}
+                   = \frac{1}{\sqrt6}\begin{bmatrix} 2 \\ 1 \\ 1 \end{bmatrix}, &
+          \bm u_2 &= \frac{1}{1}\cdot\frac{1}{\sqrt2}
+                     \begin{bmatrix} 1 & 1 \\ 0 & 1 \\ 1 & 0 \end{bmatrix}\begin{bmatrix} 1 \\ -1 \end{bmatrix}
+                   = \frac{1}{\sqrt2}\begin{bmatrix} 0 \\ -1 \\ 1 \end{bmatrix}.
+        \end{align*}
+        Eles são ortonormais por construção:
+        $\bm u_i\T\bm u_j = \tfrac{\bm v_i\T A\T A\bm v_j}{\sigma_i\sigma_j}
+        = \tfrac{\lambda_j\,\bm v_i\T\bm v_j}{\sigma_i\sigma_j}$, que vale $1$ se $i = j$
+        (pois $\lambda_i = \sigma_i^2$) e $0$ se $i \neq j$.
+\end{enumerate}
+Juntando,
+\[
+  A = U\Sigma V\T =
+  \begin{bmatrix} \tfrac{2}{\sqrt6} & 0 \\[2pt] \tfrac{1}{\sqrt6} & -\tfrac{1}{\sqrt2} \\[2pt] \tfrac{1}{\sqrt6} & \tfrac{1}{\sqrt2} \end{bmatrix}
+  \begin{bmatrix} \sqrt3 & 0 \\ 0 & 1 \end{bmatrix}
+  \frac{1}{\sqrt2}\begin{bmatrix} 1 & 1 \\ 1 & -1 \end{bmatrix}.
+\]
+A igualdade vale porque, por construção, $A\bm v_i = \sigma_i\bm u_i$, isto é,
+$AV = U\Sigma$; multiplicando à direita por $V\T$ e usando $VV\T = I$, vem
+$A = U\Sigma V\T$.
+
+\paragraph{Relação com a Parte A.} $\bm u_1, \bm u_2$ formam uma base ortonormal de $\Col(A)$:
+$\Pi = UU\T$ (confere com a Parte A), e $\bm u_3 = \bm n/\sqrt3$ completa a SVD. A solução de mínimos
+quadrados também sai sem formar $A\T A$: $U\T\vy_A = (10/\sqrt6;\ 0)\T$ e
+$\hw = V\Sigma\inv U\T\vy_A = (5/3;\ 5/3)\T$.
+
+\paragraph{Expansão em matrizes de posto 1 (C.2).} Como $r = \rk(A) = 2$,
+$A = \sigma_1\bm u_1\bm v_1\T + \sigma_2\bm u_2\bm v_2\T$, com
+\begin{align*}
+  \sigma_1\bm u_1\bm v_1\T &= \sqrt3\cdot\frac{1}{\sqrt6}\cdot\frac{1}{\sqrt2}
+     \begin{bmatrix} 2 \\ 1 \\ 1 \end{bmatrix}\begin{bmatrix} 1 & 1 \end{bmatrix}
+   = \frac{\sqrt3}{\sqrt{12}}\begin{bmatrix} 2 & 2 \\ 1 & 1 \\ 1 & 1 \end{bmatrix}
+   = \begin{bmatrix} 1 & 1 \\ \tfrac12 & \tfrac12 \\[2pt] \tfrac12 & \tfrac12 \end{bmatrix}, \\[4pt]
+  \sigma_2\bm u_2\bm v_2\T &= 1\cdot\frac{1}{\sqrt2}\cdot\frac{1}{\sqrt2}
+     \begin{bmatrix} 0 \\ -1 \\ 1 \end{bmatrix}\begin{bmatrix} 1 & -1 \end{bmatrix}
+   = \begin{bmatrix} 0 & 0 \\ -\tfrac12 & \tfrac12 \\[2pt] \tfrac12 & -\tfrac12 \end{bmatrix}.
+\end{align*}
+Cada parcela tem posto $1$ (suas colunas são múltiplas de $\bm u_i$), e somando entrada a
+entrada recupera-se $A$ exatamente.
+
+%-------------------------------------------------------------------------------
+\subsection{Aproximação de posto 1 (Eckart--Young--Mirsky)}
+
+\paragraph{Melhor aproximação de posto 1 (D.1).} Truncando a expansão no primeiro
+termo:
+\[
+  \hat A^{(1)} = \sigma_1\bm u_1\bm v_1\T =
+  \begin{bmatrix} 1 & 1 \\ 0{,}5 & 0{,}5 \\ 0{,}5 & 0{,}5 \end{bmatrix}.
+\]
+As duas colunas são iguais a $(1;\ \tfrac12;\ \tfrac12)\T = \tfrac12(\bm a_1 + \bm a_2)$, a média
+das colunas de $A$. Isso não é coincidência: como
+$\hat A^{(1)} = A\bm v_1\bm v_1\T = A\cdot\tfrac12\big[\begin{smallmatrix} 1 & 1 \\ 1 & 1 \end{smallmatrix}\big]$,
+a aproximação substitui cada coluna pela média das duas, a direção em que $A$ mais
+estica.
+
+\paragraph{Erro na norma espectral (D.2).}
+\begin{teorema}[Eckart--Young--Mirsky, norma espectral]
+  Se $A = \sum_{i=1}^{r}\sigma_i\bm u_i\bm v_i\T$ com
+  $\sigma_1 \ge \dots \ge \sigma_r > 0$ e $\hat A^{(k)} = \sum_{i=1}^{k}\sigma_i\bm u_i\bm v_i\T$,
+  então
+  $\min_{\rk(B)\le k}\norm{A - B}_2 = \norm{A - \hat A^{(k)}}_2 = \sigma_{k+1}$.
+\end{teorema}
+\begin{proof}[Prova para o caso desta questão, $k = 1$ e $A \in \R^{3\times 2}$]
+  \emph{(i) O erro de $\hat A^{(1)}$ é $\sigma_2$.} $A - \hat A^{(1)} = \sigma_2\bm u_2\bm v_2\T$.
+  Para vetores unitários $\bm u$ e $\bm v$,
+  $\norm{\bm u\bm v\T\bm x} = \norm{\bm u}\,\abs{\bm v\T\bm x} \le \norm{\bm x}$, com igualdade em
+  $\bm x = \bm v$; logo $\norm{\bm u\bm v\T}_2 = 1$ e $\norm{A - \hat A^{(1)}}_2 = \sigma_2$.
+
+  \emph{(ii) Nenhuma matriz de posto $\le 1$ faz melhor.} Se $\rk(B) \le 1$, o teorema do
+  posto-nulidade dá $\dim\Null(B) \ge 2 - 1 = 1$; tome $\bm z \in \Null(B)$ com
+  $\norm{\bm z} = 1$. Então
+  \[
+    \norm{A - B}_2 \;\ge\; \norm{(A - B)\bm z} = \norm{A\bm z} \;\ge\; \sigma_{\min}(A) = \sigma_2,
+  \]
+  onde a última desigualdade é a caracterização de $\sigma_{\min}$ pelo quociente de
+  Rayleigh, vista no item B.3. (No caso geral, escolhe-se $\bm z$ em
+  $\Null(B)\cap\operatorname{span}\{\bm v_1, \dots, \bm v_{k+1}\}$, que é não trivial por
+  contagem de dimensões.)
+\end{proof}
+Assim, $\norm{A - \hat A^{(1)}}_2 = \sigma_2 = 1$.
+
+\paragraph{Confirmação pela matriz de erro.} Diretamente,
+$E = A - \hat A^{(1)} = \big[\begin{smallmatrix} 0 & 0 \\ -1/2 & 1/2 \\ 1/2 & -1/2 \end{smallmatrix}\big]$ e
+$E\T E = \tfrac12\big[\begin{smallmatrix} 1 & -1 \\ -1 & 1 \end{smallmatrix}\big]$, cujos autovalores
+($\mu^2 - \mu = 0$) são $1$ e $0$: $\norm{E}_2 = 1 = \sigma_2$, como previsto, e também
+$\norm{E}_F = 1$. O erro relativo é $\sigma_2/\sigma_1 = 1/\sqrt3 \approx 0{,}577$, e
+$\hat A^{(1)}$ guarda $\sigma_1^2/(\sigma_1^2 + \sigma_2^2) = 3/4$ da energia
+$\norm{A}_F^2 = 4$.
+
+%-------------------------------------------------------------------------------
+\subsection{Decomposição polar}
+
+\paragraph{Fatores (D.3).} Inserindo $V\T V = I$ na SVD,
+$A = U\Sigma V\T = (UV\T)(V\Sigma V\T) = OP$. Usando as somas de produtos externos,
+\[
+  O = UV\T = \bm u_1\bm v_1\T + \bm u_2\bm v_2\T
+  = \frac{1}{\sqrt{12}}\begin{bmatrix} 2 & 2 \\ 1 & 1 \\ 1 & 1 \end{bmatrix}
+  + \frac12\begin{bmatrix} 0 & 0 \\ -1 & 1 \\ 1 & -1 \end{bmatrix}
+  = \begin{bmatrix} 2a & 2a \\ a - \tfrac12 & a + \tfrac12 \\[2pt] a + \tfrac12 & a - \tfrac12 \end{bmatrix},
+  \quad a = \tfrac{1}{\sqrt{12}} = \tfrac{\sqrt3}{6},
+\]
+ou seja, $O \approx \big[\begin{smallmatrix} 0{,}5774 & 0{,}5774 \\ -0{,}2113 & 0{,}7887 \\ 0{,}7887 & -0{,}2113 \end{smallmatrix}\big]$, e
+\begin{align*}
+  P = V\Sigma V\T &= \sqrt3\,\bm v_1\bm v_1\T + 1\,\bm v_2\bm v_2\T
+  = \frac{\sqrt3}{2}\begin{bmatrix} 1 & 1 \\ 1 & 1 \end{bmatrix} + \frac12\begin{bmatrix} 1 & -1 \\ -1 & 1 \end{bmatrix} \\
+  &= \frac12\begin{bmatrix} \sqrt3 + 1 & \sqrt3 - 1 \\ \sqrt3 - 1 & \sqrt3 + 1 \end{bmatrix}
+  \approx \begin{bmatrix} 1{,}3660 & 0{,}3660 \\ 0{,}3660 & 1{,}3660 \end{bmatrix}.
+\end{align*}
+
+\paragraph{Verificações.}
+\begin{itemize}
+  \item \textbf{$O$ tem colunas ortonormais.} Em geral,
+        $O\T O = VU\T UV\T = VV\T = I$. Com os números, usando $a^2 = \tfrac1{12}$:
+        $\norm{\bm o_1}^2 = 4a^2 + (a - \tfrac12)^2 + (a + \tfrac12)^2 = 6a^2 + \tfrac12 = 1$,
+        e o mesmo para $\bm o_2$; e
+        $\bm o_1\T\bm o_2 = 4a^2 + 2(a - \tfrac12)(a + \tfrac12) = 6a^2 - \tfrac12 = 0$.
+  \item \textbf{$P$ é simétrica definida positiva.} $P\T = V\Sigma V\T = P$, com autovalores
+        $\sigma_1 = \sqrt3$ e $\sigma_2 = 1$ (autovetores $\bm v_1, \bm v_2$), ambos positivos.
+        Além disso, $P^2 = V\Sigma^2V\T = A\T A$: $P = S^{1/2}$ é a única raiz quadrada
+        semidefinida positiva de $S$. Conferindo:
+        $\tfrac14[(\sqrt3+1)^2 + (\sqrt3-1)^2] = 2$ e $\tfrac14\cdot 2(\sqrt3+1)(\sqrt3-1) = 1$.
+  \item \textbf{$OP = A$.} Na linha $2$, usando $2\sqrt3\,a = 1$:
+        $(a - \tfrac12)\tfrac{\sqrt3+1}{2} + (a + \tfrac12)\tfrac{\sqrt3-1}{2} = \tfrac{2\sqrt3\,a - 1}{2} = 0$ e,
+        analogamente, $\tfrac{2\sqrt3\,a + 1}{2} = 1$; as demais linhas conferem do mesmo modo.
+\end{itemize}
+Como $A$ tem posto coluna completo, $P = (A\T A)^{1/2}$ e $O = AP\inv$ são únicos: não
+dependem dos sinais dos vetores singulares (trocar $\bm u_i$ obriga a trocar $\bm v_i$).
+
+\paragraph{Significado geométrico.} Como na forma polar $z = e^{i\theta}r$ de um
+complexo, $P$ faz o papel do módulo e $O$ o da fase (\cref{fig:q3-polar}). $P$ é uma
+\textbf{deformação pura}: estica por $\sqrt3$ a direção $\bm v_1$ e mantém $\bm v_2$, sem
+rotação, levando o círculo unitário a uma elipse. $O$ é uma \textbf{isometria}
+($\norm{O\bm x} = \norm{\bm x}$) que leva $\R^2$ rigidamente para o plano $\Col(A)$,
+mandando $\bm v_i$ em $\bm u_i$; como $O$ é $3\times2$, $OO\T = UU\T = \Pi$, e não $I_3$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{q3_polar.pdf}
+  \caption{Decomposição polar $A = OP$: (a) círculo unitário e os eixos $\bm v_1, \bm v_2$;
+    (b) $P$ estica por $\sigma_1 = \sqrt3$ ao longo de $\bm v_1$ e por $\sigma_2 = 1$ ao longo de
+    $\bm v_2$; (c) $O$ leva a elipse, sem deformá-la, para o plano $\Col(A)$, com
+    semieixos $\sigma_1\bm u_1$ e $\sigma_2\bm u_2$.}
+  \label{fig:q3-polar}
+\end{figure}
+
+%-------------------------------------------------------------------------------
+\subsection{Validação numérica}
+
+O script \texttt{src/questao3.py} confere cada valor exato das quatro partes. A SVD é
+construída como no relatório (\texttt{np.linalg.eigh}$(A\T A)$, $\sigma = \sqrt\lambda$,
+$U = AV\Sigma\inv$) e comparada com \texttt{np.linalg.svd}; os sinais de $\bm u_1, \bm v_1$ vêm
+trocados no NumPy, sempre aos pares, e $O$ e $P$ coincidem.
+\begin{center}
+  \small
+  \begin{tabular}{lcc}
+    \toprule
+    Conferência & Erro & Tolerância \\
+    \midrule
+    $\hw$ (\texttt{solve}, \texttt{lstsq}) vs.\ $(5/3;\ 5/3)$; $\hy$, $\he$ e $\Pi$ exatos & $8{,}9\times10^{-16}$ & $10^{-14}$ \\
+    $\norm{A\T\he}_\infty$ (\texttt{solve}, \texttt{lstsq}) & $1{,}1\times10^{-15}$ & $10^{-14}$ \\
+    $\lambda = (3;\ 1)$, $Q\Lambda Q\T = S$, $\kappa(S) = \kappa(A)^2 = 3$ & $1{,}8\times10^{-15}$ & $10^{-14}$ \\
+    \texttt{np.linalg.svd} vs.\ construção; $U\Sigma V\T = A$; $\sigma_i^2 = \lambda_i(A\T A)$ & $1{,}3\times10^{-15}$ & $10^{-14}$ \\
+    $\norm{A - \hat A^{(1)}}_2 = \sigma_2$ & $0$ & $10^{-15}$ \\
+    $O$, $P$ exatas; $O\T O = I$, $OP = A$, $P^2 = A\T A$ & $6{,}7\times10^{-16}$ & $10^{-14}$ \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+%-------------------------------------------------------------------------------
+\subsection{Discussão}
+
+\begin{itemize}
+  \item O teorema espectral de $S = A\T A$ é a ponte entre as partes: os autovalores dão a
+        definitude, o condicionamento e os valores singulares, e os autovetores dão $V$. A
+        projeção tem três formas equivalentes, $A(A\T A)\inv A\T = I - \bm n\bm n\T/\bm n\T\bm n = UU\T$.
+  \item Como $\kappa(A\T A) = \kappa(A)^2$, formar as equações normais eleva ao quadrado a
+        sensibilidade a arredondamento; por isso \texttt{lstsq} usa a SVD.
+  \item Truncar a SVD dá a melhor aproximação de baixo posto, com erro igual ao primeiro
+        valor singular descartado: é o princípio do PCA e da compressão.
+\end{itemize}

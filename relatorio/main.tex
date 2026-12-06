@@ -1,0 +1,107 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Idioma e codificação ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+
+% ---------- Layout ----------
+\usepackage[margin=2cm]{geometry}
+\usepackage{microtype}
+\usepackage{enumitem}
+\setlist{itemsep=1pt, topsep=3pt}
+\setcounter{tocdepth}{1}
+\usepackage[compact]{titlesec}
+\titlespacing*{\paragraph}{0pt}{4pt plus 2pt minus 1pt}{0.6em}
+% espaçamento menor em torno das equações destacadas
+\expandafter\def\expandafter\normalsize\expandafter{%
+  \normalsize
+  \setlength\abovedisplayskip{6pt plus 2pt minus 3pt}%
+  \setlength\belowdisplayskip{6pt plus 2pt minus 3pt}%
+  \setlength\abovedisplayshortskip{2pt plus 2pt}%
+  \setlength\belowdisplayshortskip{4pt plus 2pt minus 2pt}%
+}
+
+% ---------- Matemática ----------
+\usepackage{amsmath, amssymb, amsthm, mathtools}
+\usepackage{bm}
+
+% ---------- Tabelas, figuras, código ----------
+\usepackage{graphicx}
+\graphicspath{{figuras/}}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{listings}
+\usepackage{xcolor}
+
+\usepackage[hidelinks]{hyperref}
+\usepackage[brazilian]{cleveref}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!70!black},
+  commentstyle=\color{green!40!black},
+  stringstyle=\color{red!60!black},
+  breaklines=true,
+  frame=single,
+  showstringspaces=false,
+}
+
+% ---------- Ambientes ----------
+\theoremstyle{plain}
+\newtheorem{teorema}{Teorema}[section]
+\newtheorem{proposicao}[teorema]{Proposição}
+\newtheorem{lema}[teorema]{Lema}
+\theoremstyle{definition}
+\newtheorem{definicao}[teorema]{Definição}
+\theoremstyle{remark}
+\newtheorem{observacao}[teorema]{Observação}
+\renewcommand{\qedsymbol}{$\blacksquare$}
+
+% ---------- Macros ----------
+\input{macros}
+
+% Versões em texto simples das macros para os marcadores (bookmarks) do PDF,
+% permitindo usá-las em títulos de seção.
+\pdfstringdefDisableCommands{%
+  \def\bm#1{#1}%
+  \def\T{^T}%
+  \def\hw{w}\def\hy{y}\def\he{e}%
+  \def\vx{x}\def\vy{y}\def\vw{w}\def\ve{e}\def\vu{u}\def\vv{v}\def\vbeta{β}%
+  \def\Col{Col}\def\rk{rk}\def\abs#1{|#1|}\def\norm#1{||#1||}%
+  \def\,{ }%
+}
+
+% ---------- Metadados ----------
+\title{Projeto Final \\ \large Álgebra Linear e Otimização para Aprendizado de Máquina}
+\author{Gabriel Morais Alves \\ \small RA: 323616 \\ \small Universidade Estadual de Campinas (UNICAMP)}
+\date{Dezembro de 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  Este relatório apresenta as deduções analíticas passo a passo e as validações
+  numéricas (implementadas exclusivamente com NumPy) das seis questões do projeto final e da questão bônus (ISTA/FISTA).
+  O código é reprodutível via \texttt{uv}: \texttt{uv sync \&\& uv run python src/main.py}.
+\end{abstract}
+
+\tableofcontents
+
+\input{secoes/q1}
+\input{secoes/q2}
+\input{secoes/q3}
+\input{secoes/q4}
+\input{secoes/q5}
+\input{secoes/q6}
+\input{secoes/bonus}
+
+\appendix
+\input{secoes/reprodutibilidade}
+
+\end{document}

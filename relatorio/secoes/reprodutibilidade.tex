@@ -1,0 +1,10 @@
+\section{Reprodutibilidade}
+\label{sec:reprodutibilidade}
+
+Todo o código usa exclusivamente \texttt{numpy} (cálculos) e \texttt{matplotlib} (gráficos), além da
+biblioteca padrão, com dependências fixadas em \texttt{uv.lock} e Python 3.12 em
+\texttt{.python-version}. Os experimentos aleatórios usam sementes fixas (\texttt{SEMENTE = 42} em
+\texttt{src/comum.py}). O comando \texttt{uv sync \&\& uv run python src/main.py} executa
+\texttt{src/questao1.py} a \texttt{src/questao6.py} e \texttt{src/bonus.py} (cada um também roda
+sozinho), imprime cada conferência numérica com o erro e a tolerância (\texttt{[OK]} ou
+\texttt{[FALHOU]}, interrompendo na primeira falha) e gera todas as figuras em \texttt{relatorio/figuras/}.

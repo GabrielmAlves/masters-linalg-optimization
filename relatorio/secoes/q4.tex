@@ -1,0 +1,498 @@
+\section{Questão 4 --- Gradiente, Hessiana e Ridge}
+\label{sec:questao4}
+
+Nesta questão uso a matriz-brinquedo $B$ e o vetor $\vy_B$ da Seção 2.2 do
+enunciado:
+\[
+  B =
+  \begin{bmatrix} 2 & 1 & 3 \\ 0 & 2 & 2 \\ 1 & 0 & 1 \end{bmatrix}
+  = [\,\bm b_1 \;\; \bm b_2 \;\; \bm b_3\,],
+  \qquad
+  \vy_B = \begin{bmatrix} 5 \\ 2 \\ 1 \end{bmatrix},
+  \qquad
+  L(\vbeta) = \norm{B\vbeta - \vy_B}_2^2 ,
+\]
+com $\vbeta = (\beta_1; \beta_2; \beta_3)\T$. A terceira coluna foi construída como
+$\bm b_3 = \bm b_1 + \bm b_2$: de fato, $(2+1;\ 0+2;\ 1+0)\T = (3;\ 2;\ 1)\T$. Essa
+dependência linear é o que produz o vale plano das Partes B e C.
+
+%-------------------------------------------------------------------------------
+\subsection{Gradiente: termo a termo e forma matricial}
+
+\paragraph{Resíduos e derivadas parciais (A.1).} Os resíduos escalares
+$r_i(\vbeta) = B_{i1}\beta_1 + B_{i2}\beta_2 + B_{i3}\beta_3 - y_i$ são
+\[
+  r_1 = 2\beta_1 + \beta_2 + 3\beta_3 - 5, \qquad
+  r_2 = 2\beta_2 + 2\beta_3 - 2, \qquad
+  r_3 = \beta_1 + \beta_3 - 1,
+\]
+e $L = r_1^2 + r_2^2 + r_3^2$. Pela regra da soma e pela regra da cadeia em uma
+variável, $\partial (r_i^2)/\partial\beta_j = 2r_i\,\partial r_i/\partial\beta_j$, e
+$\partial r_i/\partial\beta_j = B_{ij}$ é constante. Assim,
+\[
+  \frac{\partial L}{\partial\beta_j} = \sum_{i=1}^{3} 2r_i\,B_{ij},
+\]
+ou seja, coluna por coluna de $B$:
+\begin{align*}
+  \frac{\partial L}{\partial\beta_1} &= 2r_1\cdot 2 + 2r_2\cdot 0 + 2r_3\cdot 1 = 4r_1 + 2r_3, \\
+  \frac{\partial L}{\partial\beta_2} &= 2r_1\cdot 1 + 2r_2\cdot 2 + 2r_3\cdot 0 = 2r_1 + 4r_2, \\
+  \frac{\partial L}{\partial\beta_3} &= 2r_1\cdot 3 + 2r_2\cdot 2 + 2r_3\cdot 1 = 6r_1 + 4r_2 + 2r_3 .
+\end{align*}
+Substituindo os resíduos e agrupando, por exemplo
+$\partial L/\partial\beta_1 = 4(2\beta_1 + \beta_2 + 3\beta_3 - 5) + 2(\beta_1 + \beta_3 - 1) = 10\beta_1 + 4\beta_2 + 14\beta_3 - 22$,
+e do mesmo modo $\partial L/\partial\beta_2 = 4\beta_1 + 10\beta_2 + 14\beta_3 - 18$ e
+$\partial L/\partial\beta_3 = 14\beta_1 + 14\beta_2 + 28\beta_3 - 40$. Note que $\partial L/\partial\beta_3 = \partial L/\partial\beta_1 + \partial L/\partial\beta_2$
+para todo $\vbeta$, reflexo de $\bm b_3 = \bm b_1 + \bm b_2$.
+
+\paragraph{Forma matricial (A.2).} Os coeficientes de $r_1, r_2, r_3$ nas três
+derivadas são exatamente as colunas de $B$ dispostas em linhas, isto é, as linhas de
+$B\T$:
+\[
+  \grad L(\vbeta)
+  = \begin{bmatrix} 4r_1 + 0r_2 + 2r_3 \\ 2r_1 + 4r_2 + 0r_3 \\ 6r_1 + 4r_2 + 2r_3 \end{bmatrix}
+  = 2\begin{bmatrix} 2 & 0 & 1 \\ 1 & 2 & 0 \\ 3 & 2 & 1 \end{bmatrix}
+     \begin{bmatrix} r_1 \\ r_2 \\ r_3 \end{bmatrix}
+  = 2B\T\bm r(\vbeta)
+  = 2B\T(B\vbeta - \vy_B).
+\]
+Em geral, a $j$-ésima entrada de $2B\T\bm r$ é $2\sum_i (B\T)_{ji} r_i = 2\sum_i B_{ij}r_i$,
+que é a fórmula termo a termo acima. Expandindo, $\grad L = 2B\T B\vbeta - 2B\T\vy_B$, e os
+coeficientes $(10, 4, 14; \dots)$ das expressões agrupadas são as entradas de $2B\T B$
+(calculada na Parte B).
+
+\paragraph{Derivada direcional (A.3).} Seja $\vv$ unitário e $g(h) = L(\vbeta + h\vv)$.
+Como $\bm r(\vbeta + h\vv) = \bm r(\vbeta) + hB\vv$,
+\[
+  g(h) = \norm{\bm r + hB\vv}_2^2
+  = \bm r\T\bm r + 2h\,\bm r\T B\vv + h^2\,\norm{B\vv}_2^2 ,
+\]
+um polinômio de grau $2$ em $h$. Logo
+\begin{align*}
+  D_{\vv}L(\vbeta) = g'(0) &= \lim_{h\to0}\frac{g(h) - g(0)}{h}
+  = \lim_{h\to0}\bigl(2\bm r\T B\vv + h\norm{B\vv}_2^2\bigr) \\
+  &= 2\bm r\T B\vv = (2B\T\bm r)\T\vv = \grad L(\vbeta)\T\vv .
+\end{align*}
+(Para $L$ diferenciável qualquer, o mesmo sai da regra da cadeia.)
+
+\begin{proposicao}[Direção de maior descida]
+Se $\grad L(\vbeta) \neq \bm 0$, então, entre os vetores unitários, $D_{\vv}L(\vbeta)$ é
+mínima em $\vv^\ast = -\grad L(\vbeta)/\norm{\grad L(\vbeta)}_2$, com valor
+$-\norm{\grad L(\vbeta)}_2$.
+\end{proposicao}
+\begin{proof}
+Pela desigualdade de Cauchy--Schwarz,
+$\abs{\grad L\T\vv} \le \norm{\grad L}_2\norm{\vv}_2 = \norm{\grad L}_2$, logo
+$D_{\vv}L = \grad L\T\vv \ge -\norm{\grad L}_2$ para todo $\vv$ unitário. A igualdade em
+Cauchy--Schwarz ocorre se e só se $\vv$ é paralelo a $\grad L$; com o sinal negativo e
+$\norm{\vv}_2 = 1$, isso força $\vv = -\grad L/\norm{\grad L}_2$. De fato,
+$\grad L\T\vv^\ast = -\grad L\T\grad L/\norm{\grad L}_2 = -\norm{\grad L}_2$.
+\end{proof}
+
+\paragraph{Valores em $\beta_0 = (1;1;1)$ (A.4).} Os resíduos são
+\[
+  r_1 = 2 + 1 + 3 - 5 = 1, \qquad r_2 = 2 + 2 - 2 = 2, \qquad r_3 = 1 + 1 - 1 = 1,
+\]
+logo
+\[
+  L(\vbeta_0) = 1^2 + 2^2 + 1^2 = \boxed{6},
+  \qquad
+  \grad L(\vbeta_0) =
+  \begin{bmatrix} 4\cdot1 + 2\cdot1 \\ 2\cdot1 + 4\cdot2 \\ 6\cdot1 + 4\cdot2 + 2\cdot1 \end{bmatrix}
+  = \boxed{\begin{bmatrix} 6 \\ 10 \\ 16 \end{bmatrix}} .
+\]
+(Conferindo pela forma agrupada: $10 + 4 + 14 - 22 = 6$, $4 + 10 + 14 - 18 = 10$ e
+$14 + 14 + 28 - 40 = 16$.) A norma é
+$\norm{\grad L(\vbeta_0)}_2 = \sqrt{36 + 100 + 256} = \sqrt{392} = 14\sqrt2 \approx 19{,}7990$,
+e a direção unitária de maior descida é
+\[
+  \bm u^\ast = -\frac{(6;\ 10;\ 16)\T}{14\sqrt2} = -\frac{1}{7\sqrt2}\begin{bmatrix} 3 \\ 5 \\ 8 \end{bmatrix}
+  \approx \begin{bmatrix} -0{,}3030 \\ -0{,}5051 \\ -0{,}8081 \end{bmatrix}.
+\]
+A taxa instantânea de redução nessa direção é
+$D_{\bm u^\ast}L(\vbeta_0) = -\norm{\grad L(\vbeta_0)}_2 = -14\sqrt2 \approx -19{,}80$:
+para um passo pequeno $h$ ao longo de $\bm u^\ast$, a perda cai aproximadamente
+$19{,}8\,h$. Nenhuma outra direção unitária faz a perda cair mais rápido.
+
+%-------------------------------------------------------------------------------
+\subsection{Jacobiano, regra da cadeia e Hessiana}
+
+\paragraph{Jacobiano dos resíduos (B.1).} Seja $\bm r(\vbeta) = B\vbeta - \vy_B$, com
+$r_j(\vbeta) = \sum_k B_{jk}\beta_k - y_j$. Na convenção \emph{denominator layout},
+$J_{\bm r}(\vbeta)_{ij} = \partial r_j/\partial\beta_i$. Como só o termo $k = i$ depende de
+$\beta_i$,
+\[
+  J_{\bm r}(\vbeta)_{ij} = \frac{\partial}{\partial\beta_i}\Bigl(\sum_k B_{jk}\beta_k - y_j\Bigr)
+  = B_{ji} = (B\T)_{ij}
+  \qquad\Longrightarrow\qquad
+  J_{\bm r}(\vbeta) = B\T =
+  \begin{bmatrix} 2 & 0 & 1 \\ 1 & 2 & 0 \\ 3 & 2 & 1 \end{bmatrix}
+\]
+para todo $\vbeta$: o Jacobiano de uma função afim é constante.
+
+\paragraph{Regra da cadeia vetorial.} Escrevo $L = g\circ\bm r$, com
+$g(\bm r) = \bm r\T\bm r = \sum_j r_j^2$, cujo gradiente é $\grad_{\bm r}\,g = 2\bm r$. A regra
+da cadeia dá, componente a componente,
+\[
+  \frac{\partial L}{\partial\beta_i} = \sum_{j}\frac{\partial r_j}{\partial\beta_i}\,\frac{\partial g}{\partial r_j}
+  = \sum_j J_{\bm r}(\vbeta)_{ij}\,(2r_j),
+\]
+ou seja, no denominator layout,
+\[
+  \grad_{\vbeta} L = J_{\bm r}(\vbeta)\,\grad_{\bm r}\,g = B\T(2\bm r) = 2B\T(B\vbeta - \vy_B),
+\]
+a mesma expressão da Parte A, agora obtida sem abrir nenhuma soma.
+
+\paragraph{Por que isso é a base do \emph{backpropagation}.} Numa rede,
+$L = g\circ f_K\circ\dots\circ f_1$, e a regra da cadeia em denominator layout dá
+$\grad_{\bm z_{k-1}} L = J_{f_k}\,\grad_{\bm z_k} L$: o gradiente que chega de cima é
+multiplicado pelo Jacobiano local, de trás para a frente, sem nunca formar o Jacobiano da
+composição. Aqui há uma única camada linear, e o passo de retropropagação é
+$2\bm r \mapsto B\T(2\bm r)$.
+
+\paragraph{Hessiana (B.2).} O gradiente $\grad L(\vbeta) = 2B\T B\vbeta - 2B\T\vy_B$ é afim em
+$\vbeta$. Derivando a $j$-ésima componente em relação a $\beta_i$,
+\[
+  \frac{\partial^2 L}{\partial\beta_i\,\partial\beta_j}
+  = \frac{\partial}{\partial\beta_i}\Bigl(2\sum_k (B\T B)_{jk}\beta_k - 2(B\T\vy_B)_j\Bigr)
+  = 2(B\T B)_{ji} = 2(B\T B)_{ij},
+\]
+pois $B\T B$ é simétrica. Logo $\hess L(\vbeta) = 2B\T B$ para todo $\vbeta$. Com os
+produtos internos entre as colunas de $B$,
+\[
+  B\T B =
+  \begin{bmatrix}
+    4+0+1 & 2+0+0 & 6+0+1 \\
+    2+0+0 & 1+4+0 & 3+4+0 \\
+    6+0+1 & 3+4+0 & 9+4+1
+  \end{bmatrix}
+  =
+  \begin{bmatrix} 5 & 2 & 7 \\ 2 & 5 & 7 \\ 7 & 7 & 14 \end{bmatrix},
+  \qquad
+  \hess L = 2B\T B = \begin{bmatrix} 10 & 4 & 14 \\ 4 & 10 & 14 \\ 14 & 14 & 28 \end{bmatrix},
+\]
+que coincide com os coeficientes das derivadas parciais agrupadas da Parte A.
+
+\begin{proposicao}
+$L(\vbeta) = \norm{B\vbeta - \vy}_2^2$ é convexa para qualquer matriz $B$.
+\end{proposicao}
+\begin{proof}
+Para todo $\vv$,
+$\vv\T(2B\T B)\vv = 2(B\vv)\T(B\vv) = 2\norm{B\vv}_2^2 \ge 0$, logo a Hessiana é
+semidefinida positiva em todo ponto. Pela condição de segunda ordem (uma função
+duas vezes diferenciável num domínio convexo é convexa se, e só se, sua Hessiana é
+semidefinida positiva em todo ponto), $L$ é convexa em $\R^3$.
+\end{proof}
+
+\paragraph{Autovalores e vale plano (B.3).} Para $H = 2B\T B$, o polinômio característico
+de uma matriz $3\times3$ é
+$\det(\lambda I - H) = \lambda^3 - \tr(H)\,\lambda^2 + c_2\,\lambda - \det H$, em que $c_2$ é a soma
+dos menores principais $2\times2$:
+\[
+  \tr H = 10 + 10 + 28 = 48, \qquad
+  c_2 = (10\cdot10 - 4^2) + (10\cdot28 - 14^2) + (10\cdot28 - 14^2) = 84 + 84 + 84 = 252,
+\]
+e $\det H = 0$, porque a terceira coluna de $H$ é a soma das duas primeiras
+($10 + 4 = 14$, $4 + 10 = 14$, $14 + 14 = 28$). Então
+\[
+  \det(\lambda I - H) = \lambda^3 - 48\lambda^2 + 252\lambda = \lambda(\lambda^2 - 48\lambda + 252),
+  \qquad
+  \lambda = \frac{48 \pm \sqrt{2304 - 1008}}{2} = \frac{48 \pm 36}{2},
+\]
+e os autovalores são
+\[
+  \boxed{\lambda_1 = 42, \qquad \lambda_2 = 6, \qquad \lambda_3 = \lmin = 0},
+\]
+com autovetores (conferidos por multiplicação direta)
+\[
+  H\begin{bmatrix} 1 \\ 1 \\ 2 \end{bmatrix} = \begin{bmatrix} 42 \\ 42 \\ 84 \end{bmatrix},
+  \qquad
+  H\begin{bmatrix} 1 \\ -1 \\ 0 \end{bmatrix} = \begin{bmatrix} 6 \\ -6 \\ 0 \end{bmatrix},
+  \qquad
+  H\begin{bmatrix} 1 \\ 1 \\ -1 \end{bmatrix} = \begin{bmatrix} 0 \\ 0 \\ 0 \end{bmatrix}.
+\]
+Os autovalores de $B\T B$ são a metade: $21$, $3$ e $0$.
+
+A curvatura de $L$ ao longo de uma direção unitária $\bm q$ é a segunda derivada de
+$t \mapsto L(\vbeta + t\bm q)$, que vale $\bm q\T H\bm q$. Ao longo do autovetor
+$\bm q_3 = (1;1;-1)\T/\sqrt3$, ela é $\lambda_3 = 0$. Mais ainda: como $B\bm q_3 = \bm 0$,
+também $\grad L(\vbeta)\T\bm q_3 = 2\bm r\T B\bm q_3 = 0$ em todo ponto, logo
+$L(\vbeta + t\bm q_3) = L(\vbeta)$ para todo $t$: em vez de um poço com fundo num ponto, há
+uma calha (um \emph{vale plano}) cujo fundo é uma reta de mínimos (Parte C). Com
+$\lmin = 0$, $H$ é singular, $\kappa = \infty$ e $L$ não é estritamente convexa.
+
+%-------------------------------------------------------------------------------
+\subsection{Núcleo de $B$ e o vale de ótimos}
+
+\paragraph{Base do núcleo (C.1).} Resolvo $B\vbeta = \bm 0$ por eliminação:
+\[
+  \begin{bmatrix} 2 & 1 & 3 \\ 0 & 2 & 2 \\ 1 & 0 & 1 \end{bmatrix}
+  \xrightarrow{L_1\leftrightarrow L_3}
+  \begin{bmatrix} 1 & 0 & 1 \\ 0 & 2 & 2 \\ 2 & 1 & 3 \end{bmatrix}
+  \xrightarrow{L_3 \leftarrow L_3 - 2L_1}
+  \begin{bmatrix} 1 & 0 & 1 \\ 0 & 2 & 2 \\ 0 & 1 & 1 \end{bmatrix}
+  \xrightarrow[L_3 \leftarrow L_3 - L_2]{L_2 \leftarrow L_2/2}
+  \begin{bmatrix} 1 & 0 & 1 \\ 0 & 1 & 1 \\ 0 & 0 & 0 \end{bmatrix}.
+\]
+Há dois pivôs, logo $\rk(B) = 2$ e, pelo teorema do posto e nulidade,
+$\dim\Null(B) = 3 - 2 = 1$. Com $\beta_3 = s$ livre: $\beta_1 = -s$ e $\beta_2 = -s$. Portanto
+\[
+  \Null(B) = \{s(-1;\ -1;\ 1)\T : s \in \R\} = \mathrm{span}\{\bm n\},
+  \qquad \bm n = \begin{bmatrix} 1 \\ 1 \\ -1 \end{bmatrix},
+\]
+e de fato $B\bm n = (2 + 1 - 3;\ 0 + 2 - 2;\ 1 + 0 - 1)\T = \bm 0$. A relação
+$\bm b_1 + \bm b_2 - \bm b_3 = \bm 0$ é a própria dependência entre as colunas.
+O vetor $\bm n$ é o autovetor de autovalor $0$ da Parte B.
+
+\paragraph{Uma solução das equações normais.} Com $B\T B$ da Parte B e
+\[
+  B\T\vy_B =
+  \begin{bmatrix} 2\cdot5 + 0\cdot2 + 1\cdot1 \\ 1\cdot5 + 2\cdot2 + 0\cdot1 \\ 3\cdot5 + 2\cdot2 + 1\cdot1 \end{bmatrix}
+  = \begin{bmatrix} 11 \\ 9 \\ 20 \end{bmatrix},
+\]
+as equações normais $B\T B\vbeta = B\T\vy_B$ são
+\[
+  \begin{cases}
+    5\beta_1 + 2\beta_2 + 7\beta_3 = 11 \\
+    2\beta_1 + 5\beta_2 + 7\beta_3 = 9 \\
+    7\beta_1 + 7\beta_2 + 14\beta_3 = 20 .
+  \end{cases}
+\]
+A terceira equação é a soma das duas primeiras ($5+2 = 7$, $2+5 = 7$, $7+7 = 14$,
+$11+9 = 20$), então o sistema é compatível e indeterminado. Fixando $\beta_3 = 0$:
+$5\beta_1 + 2\beta_2 = 11$ e $2\beta_1 + 5\beta_2 = 9$. Fazendo $5L_2 - 2L_1$:
+$21\beta_2 = 45 - 22 = 23$, logo $\beta_2 = \tfrac{23}{21}$ e
+$\beta_1 = \tfrac15\bigl(11 - \tfrac{46}{21}\bigr) = \tfrac{185}{105} = \tfrac{37}{21}$. Assim
+\[
+  \vbeta^\ast = \begin{bmatrix} 37/21 \\ 23/21 \\ 0 \end{bmatrix},
+  \qquad
+  \bm r(\vbeta^\ast) = B\vbeta^\ast - \vy_B
+  = \frac{1}{21}\begin{bmatrix} 74 + 23 - 105 \\ 46 - 42 \\ 37 - 21 \end{bmatrix}
+  = \frac{1}{21}\begin{bmatrix} -8 \\ 4 \\ 16 \end{bmatrix},
+\]
+\[
+  L(\vbeta^\ast) = \frac{64 + 16 + 256}{441} = \frac{336}{441} = \boxed{\frac{16}{21}} \approx 0{,}7619 .
+\]
+Conferindo a ortogonalidade: $B\T\bm r = \tfrac1{21}(-16 + 0 + 16;\ -8 + 8 + 0;\ -24 + 8 + 16)\T = \bm 0$.
+Como $L(\vbeta^\ast) > 0$, $\vy_B \notin \Col(B)$: o sistema $B\vbeta = \vy_B$ não tem solução
+exata.
+
+\begin{proposicao}[Vale de ótimos (C.2)]
+Se $B\T B\vbeta^\ast = B\T\vy_B$ e $B\bm n = \bm 0$, então para todo $t \in \R$, o ponto
+$\vbeta(t) = \vbeta^\ast + t\bm n$ satisfaz $\grad L(\vbeta(t)) = \bm 0$ e
+$L(\vbeta(t)) = L(\vbeta^\ast)$.
+\end{proposicao}
+\begin{proof}
+Como $B\vbeta(t) = B\vbeta^\ast + tB\bm n = B\vbeta^\ast$, o resíduo não depende de $t$:
+$\bm r(\vbeta(t)) = \bm r(\vbeta^\ast)$. Logo
+\[
+  \grad L(\vbeta(t)) = 2B\T\bm r(\vbeta^\ast) = 2\bigl(B\T B\vbeta^\ast - B\T\vy_B\bigr) = \bm 0
+  \qquad\text{e}\qquad
+  L(\vbeta(t)) = \norm{\bm r(\vbeta^\ast)}_2^2 = L(\vbeta^\ast). \qedhere
+\]
+\end{proof}
+
+Como $L$ é convexa, todo ponto estacionário é mínimo global, então toda a reta
+$\vbeta^\ast + t\bm n$ é formada por minimizadores globais. Reciprocamente, se $\tilde\vbeta$ é
+outro minimizador, então $B\T B(\tilde\vbeta - \vbeta^\ast) = \bm 0$, e como
+$\Null(B\T B) = \Null(B)$ (se $B\T B\bm d = \bm 0$, então $\norm{B\bm d}^2 = \bm d\T B\T B\bm d = 0$),
+segue que $\tilde\vbeta - \vbeta^\ast \in \mathrm{span}\{\bm n\}$: o conjunto dos minimizadores é
+exatamente essa reta. O de menor norma, devolvido por \texttt{np.linalg.lstsq}, é a projeção
+de $\vbeta^\ast$ em $\bm n^\perp$:
+$\vbeta_{\min} = \vbeta^\ast - \tfrac{\bm n\T\vbeta^\ast}{\bm n\T\bm n}\bm n = \vbeta^\ast - \tfrac{20}{21}\bm n = \tfrac{1}{21}(17;\ 3;\ 20)\T$.
+
+%-------------------------------------------------------------------------------
+\subsection{Regularização Ridge}
+
+\paragraph{Gradiente e Hessiana (D.1).} Com
+$L_\lambda(\vbeta) = \norm{B\vbeta - \vy_B}_2^2 + \lambda\norm{\vbeta}_2^2$ e $\lambda > 0$: como
+$\norm{\vbeta}_2^2 = \sum_j \beta_j^2$ tem derivadas parciais $2\beta_j$, vale
+$\grad(\lambda\norm{\vbeta}^2) = 2\lambda\vbeta$, e
+\[
+  \grad L_\lambda(\vbeta) = 2B\T(B\vbeta - \vy_B) + 2\lambda\vbeta
+  = 2\bigl[(B\T B + \lambda I)\vbeta - B\T\vy_B\bigr].
+\]
+Derivando de novo, como na Parte B, e usando $\partial(2\lambda\beta_j)/\partial\beta_i = 2\lambda\,\delta_{ij}$,
+\[
+  \hess L_\lambda(\vbeta) = 2B\T B + 2\lambda I = 2(B\T B + \lambda I).
+\]
+
+\paragraph{Convexidade estrita (D.2).} Pelo teorema espectral, $B\T B = Q\Lambda Q\T$, com
+$\lambda_i = \bm q_i\T B\T B\bm q_i = \norm{B\bm q_i}^2 \ge 0$. Como $I = QQ\T$,
+$\hess L_\lambda = Q\,[2(\Lambda + \lambda I)]\,Q\T$: mesmos autovetores, autovalores
+\[
+  \mu_i = 2(\lambda_i + \lambda) \ge 2\lambda > 0 ,
+\]
+e $\vv\T\hess L_\lambda\vv = \sum_i \mu_i (\bm q_i\T\vv)^2 \ge 2\lambda\norm{\vv}^2 > 0$ para $\vv \ne \bm 0$:
+$L_\lambda$ é estritamente (de fato, fortemente, com módulo $2\lambda$) convexa. Aqui
+$\lambda_i(B\T B) = 21, 3, 0$ e $\mu = 44,\ 8,\ 2$: a regularização levanta exatamente a direção plana.
+
+\begin{proposicao}[Minimizador único (D.3)]
+$L_\lambda$ tem um único minimizador global estrito,
+$\vbeta_\lambda = (B\T B + \lambda I)\inv B\T\vy_B$.
+\end{proposicao}
+\begin{proof}
+Os autovalores de $B\T B + \lambda I$ são $\ge \lambda > 0$, então $\grad L_\lambda = \bm 0$ tem a única solução
+$\vbeta_\lambda$; pela Taylor exata da quadrática,
+$L_\lambda(\vbeta_\lambda + \bm d) = L_\lambda(\vbeta_\lambda) + \bm d\T(B\T B + \lambda I)\bm d \ge L_\lambda(\vbeta_\lambda) + \lambda\norm{\bm d}^2$,
+estritamente maior para $\bm d \ne \bm 0$.
+\end{proof}
+
+\paragraph{Cálculo para $\lambda = 1$.} O sistema $(B\T B + I)\vbeta = B\T\vy_B$ é
+\[
+  \begin{cases}
+    6\beta_1 + 2\beta_2 + 7\beta_3 = 11 \\
+    2\beta_1 + 6\beta_2 + 7\beta_3 = 9 \\
+    7\beta_1 + 7\beta_2 + 15\beta_3 = 20 .
+  \end{cases}
+\]
+Subtraindo as duas primeiras: $4\beta_1 - 4\beta_2 = 2$, logo $\beta_1 - \beta_2 = \tfrac12$.
+Somando-as: $8(\beta_1 + \beta_2) + 14\beta_3 = 20$. Com $s = \beta_1 + \beta_2$, fico com
+\[
+  \begin{cases} 4s + 7\beta_3 = 10 \\ 7s + 15\beta_3 = 20 \end{cases}
+  \qquad\Longrightarrow\qquad
+  s = \frac{10\cdot15 - 7\cdot20}{4\cdot15 - 7\cdot7} = \frac{10}{11},
+  \qquad
+  \beta_3 = \frac{4\cdot20 - 7\cdot10}{11} = \frac{10}{11}.
+\]
+Então $\beta_1 = \tfrac12\bigl(\tfrac{10}{11} + \tfrac12\bigr) = \tfrac{31}{44}$ e
+$\beta_2 = \tfrac12\bigl(\tfrac{10}{11} - \tfrac12\bigr) = \tfrac{9}{44}$:
+\[
+  \boxed{\vbeta_{\lambda=1} = \frac{1}{44}\begin{bmatrix} 31 \\ 9 \\ 40 \end{bmatrix}
+  \approx \begin{bmatrix} 0{,}7045 \\ 0{,}2045 \\ 0{,}9091 \end{bmatrix}}.
+\]
+Conferindo na primeira equação: $(6\cdot31 + 2\cdot9 + 7\cdot40)/44 = 484/44 = 11$. Na base
+espectral, $\vbeta_\lambda = \sum_i \tfrac{\bm q_i\T B\T\vy_B}{\lambda_i + \lambda}\bm q_i$, e como
+$\bm n\T B\T\vy_B = 11 + 9 - 20 = 0$, $\vbeta_\lambda$ não tem componente em $\bm n$
+($\bm n\T\vbeta_\lambda = 0$); quando $\lambda \to 0$, $\vbeta_\lambda \to \vbeta_{\min}$: o Ridge escolhe, no
+limite, o ponto de norma mínima do vale. Substituindo $(B\T B + \lambda I)\vbeta_\lambda = B\T\vy_B$
+em $L_\lambda = \vy\T\vy - 2\vy\T B\vbeta + \vbeta\T(B\T B + \lambda I)\vbeta$,
+\[
+  L_\lambda(\vbeta_\lambda) = \vy_B\T\vy_B - (B\T\vy_B)\T\vbeta_\lambda
+  = 30 - \frac{11\cdot31 + 9\cdot9 + 20\cdot40}{44} = \frac{49}{22} \approx 2{,}2273 ,
+\]
+dos quais $0{,}8626$ de ajuste (contra $16/21 \approx 0{,}7619$ sem regularização) e $1{,}3647$ de penalidade.
+
+%-------------------------------------------------------------------------------
+\subsection{Diferenças finitas}
+
+\paragraph{Validação do gradiente (E.1).} A diferença central com $h = 10^{-5}$ em
+$\vbeta_0$ dá $(6;\ 10;\ 16)$, com diferença absoluta máxima de $1{,}0\times10^{-10}$ para o
+gradiente analítico. Os autovalores calculados são $(0;\ 6;\ 42)$ para $2B\T B$ (o
+``zero'' sai como $-1{,}5\times10^{-16}$) e $(2;\ 8;\ 44)$ para $2(B\T B + I)$.
+
+\paragraph{Corte ao longo do núcleo.} Ao longo de $\bm n$, as duas perdas se comportam de
+modo oposto. Sem regularização, $L(\vbeta^\ast + t\bm n) = 16/21$ para todo $t$ (Parte C).
+Com Ridge, como $B\bm n = \bm 0$ e $\bm n\T\vbeta_\lambda = 0$,
+\[
+  L_\lambda(\vbeta_\lambda + t\bm n)
+  = \norm{B\vbeta_\lambda - \vy_B}^2 + \lambda\bigl(\norm{\vbeta_\lambda}^2 + 2t\,\bm n\T\vbeta_\lambda + t^2\norm{\bm n}^2\bigr)
+  = L_\lambda(\vbeta_\lambda) + \lambda\norm{\bm n}_2^2\,t^2 = \frac{49}{22} + 3t^2,
+\]
+uma parábola de curvatura $2\lambda\norm{\bm n}_2^2 = 6$, com valores $14{,}23$, $5{,}23$, $2{,}23$,
+$5{,}23$ e $14{,}23$ em $t = -2, \dots, 2$, contra $0{,}7619$ constante sem regularização
+(\cref{fig:q4}a).
+
+\paragraph{Truncamento vs.\ arredondamento (E.2).} Para $f$ suave e $\varphi(h) = f(\vbeta + h\ve_j)$,
+a expansão de Taylor dá
+\[
+  \varphi(\pm h) = \varphi(0) \pm h\varphi'(0) + \frac{h^2}{2}\varphi''(0) \pm \frac{h^3}{6}\varphi'''(0) + O(h^4),
+\]
+e, subtraindo, os termos pares se cancelam:
+\[
+  \frac{\varphi(h) - \varphi(-h)}{2h} = \varphi'(0) + \frac{h^2}{6}\varphi'''(0) + O(h^4).
+\]
+O \textbf{erro de truncamento} é $O(h^2)$ e diminui com $h$. Em ponto flutuante, porém, cada
+avaliação de $f$ vem com um erro relativo da ordem de $\varepsilon_{\text{máq}} \approx 2{,}2\times10^{-16}$,
+isto é, um erro absoluto de até $\varepsilon_{\text{máq}}\abs{f}$. Na diferença, esses erros não
+se cancelam e são divididos por $2h$, o que dá um \textbf{erro de arredondamento}
+$O(\varepsilon_{\text{máq}}\abs{f}/h)$, que \emph{cresce} quando $h$ diminui. O erro total
+\[
+  E(h) \approx \frac{h^2}{6}\abs{\varphi'''} + \frac{\varepsilon_{\text{máq}}\abs{f}}{h}
+\]
+é mínimo em $h^\ast = \bigl(3\varepsilon_{\text{máq}}\abs{f}/\abs{\varphi'''}\bigr)^{1/3} \sim \varepsilon_{\text{máq}}^{1/3} \approx 6\times10^{-6}$,
+com $E(h^\ast) \sim \varepsilon_{\text{máq}}^{2/3} \approx 4\times10^{-11}$ (em escala relativa). Por
+isso $h = 10^{-5}$ é uma boa escolha e não faz sentido tomar $h$ muito menor. A origem do
+arredondamento é o \emph{cancelamento catastrófico}: $f(\vbeta + h\ve_j)$ e $f(\vbeta - h\ve_j)$
+coincidem nos primeiros $\approx\log_{10}(1/h)$ algarismos, que somem na subtração,
+restando só os algarismos contaminados pelo arredondamento.
+
+\begin{proposicao}
+Para $L(\vbeta) = \norm{B\vbeta - \vy}_2^2$, a diferença central é exata para todo $h > 0$:
+o erro de truncamento é identicamente nulo.
+\end{proposicao}
+\begin{proof}
+Como na Parte A.3, com $\vv = \ve_j$,
+$\varphi(h) = L(\vbeta + h\ve_j) = L(\vbeta) + h\,\grad L(\vbeta)\T\ve_j + h^2\norm{B\ve_j}^2$,
+sem nenhum termo de ordem $\ge 3$ ($\varphi''' \equiv 0$). Então
+\[
+  \frac{\varphi(h) - \varphi(-h)}{2h}
+  = \frac{2h\,\grad L(\vbeta)\T\ve_j}{2h}
+  = \frac{\partial L}{\partial\beta_j}(\vbeta)
+\]
+exatamente, qualquer que seja $h$.
+\end{proof}
+
+Logo, a discrepância observada na Parte E.1 vem só do arredondamento. A estimativa
+\[
+  \frac{\varepsilon_{\text{máq}}\abs{L(\vbeta_0)}}{h} = \frac{2{,}2\times10^{-16}\cdot6}{10^{-5}} \approx 1{,}3\times10^{-10}
+\]
+bate com o erro medido, $1{,}0\times10^{-10}$. Na varredura de $h$ (\cref{fig:q4}b), o erro
+para $L$ segue a reta $\varepsilon_{\text{máq}}\abs{L}/h$ e é exatamente $0$ com $h = 1$; como
+contraste, a quártica $L^2$ ($\varphi''' \ne 0$) mostra o ``V'' clássico, com mínimo perto de
+$h \sim \varepsilon_{\text{máq}}^{1/3}$.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.49\linewidth}
+    \includegraphics[width=\linewidth]{q4_vale.pdf}
+    \caption{Perda ao longo de $\bm n$, $t \in [-2, 2]$.}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.49\linewidth}
+    \includegraphics[width=\linewidth]{q4_dif_finitas.pdf}
+    \caption{Erro da diferença central em $\vbeta_0$.}
+  \end{subfigure}
+  \caption{(a) Sem regularização a perda é constante ($16/21$, vale plano); com Ridge
+    ($\lambda = 1$) vira uma parábola de curvatura $6$. (b) Para $L$ só há arredondamento,
+    $\varepsilon_{\text{máq}}\abs{L}/h$; para $L^2$ (normalizada por $L(\vbeta_0)$) o truncamento
+    $O(h^2)$ domina para $h$ grande.}
+  \label{fig:q4}
+\end{figure}
+
+%-------------------------------------------------------------------------------
+\subsection{Validação numérica}
+
+O script \texttt{src/questao4.py} implementa o gradiente termo a termo (A.1) e na forma
+matricial e confere todos os valores exatos das Partes A--E. As conferências por diferenças
+finitas usam tolerância $10^{-9}$, porque o arredondamento esperado com $h = 10^{-5}$ é
+$\sim10^{-10}$ (Parte E.2); as demais ficam entre $10^{-11}$ e $10^{-15}$.
+\begin{center}
+  \small
+  \begin{tabular}{lcc}
+    \toprule
+    Conferência & Erro & Tolerância \\
+    \midrule
+    $L(\vbeta_0) = 6$, $\grad L(\vbeta_0) = (6;10;16)$; termo a termo $=$ matricial ($10^3$ pontos) & $5{,}7\times10^{-14}$ & $10^{-12}$ \\
+    $D_{\vv}L = \grad L\T\vv$ e Cauchy--Schwarz ($10^4$ direções) & $3{,}7\times10^{-12}$ & $10^{-9}$ \\
+    $J_{\bm r} = B\T$; autovalores de $2B\T B$ vs.\ $(0;6;42)$ & $1{,}4\times10^{-14}$ & $10^{-13}$ \\
+    $B\bm n = \bm 0$; $\max_t\norm{\grad L(\vbeta^\ast + t\bm n)}_\infty$, $\max_t\abs{L - 16/21}$ & $8{,}9\times10^{-15}$ & $10^{-13}$ \\
+    $\vbeta_\lambda = (31;9;40)/44$; autovalores $(2;8;44)$; $L_\lambda(\vbeta_\lambda) = 49/22$ & $1{,}8\times10^{-15}$ & $10^{-13}$ \\
+    $\max\abs{\grad L - \text{dif.\ central}}$ ($h = 10^{-5}$); idem para $L_\lambda$ & $1{,}2\times10^{-10}$ & $10^{-9}$ \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+%-------------------------------------------------------------------------------
+\subsection{Discussão}
+
+\begin{itemize}
+  \item O gradiente $2B\T(B\vbeta - \vy)$ sai de três formas equivalentes: somando parciais,
+        reorganizando em matriz e pela regra da cadeia com o Jacobiano $B\T$. A terceira é a
+        que escala, e é o mecanismo do backpropagation.
+  \item A colinearidade $\bm b_3 = \bm b_1 + \bm b_2$ aparece como $\rk(B) = 2$,
+        $\Null(B) = \mathrm{span}\{\bm n\}$ e $\lmin(\hess L) = 0$: um vale plano de soluções com
+        a mesma perda (como a coluna $x_3 = 2{,}5x_1$ da Q2). O Ridge soma $2\lambda$ a todos os
+        autovalores, torna o minimizador único e leva $\kappa$ de $\infty$ a $22$, ao preço de um
+        ajuste um pouco pior ($0{,}86$ contra $0{,}76$).
+  \item Diferenças finitas servem para \emph{verificar}, não para obter precisão: o
+        arredondamento cresce como $\varepsilon_{\text{máq}}/h$ e limita o erro a $\sim10^{-10}$.
+\end{itemize}

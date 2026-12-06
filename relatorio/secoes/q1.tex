@@ -1,0 +1,292 @@
+\section{Questão 1 --- Normas, métricas e $k$-NN}
+\label{sec:questao1}
+
+Ao longo da questão, $\vx_i = (x_{i1}, x_{i2})\T$ denota a $i$-ésima amostra do
+dataset $\mathcal{D}$ (área $x_1$ e idade $x_2$) e
+$\vx_{\text{novo}} = (6{,}0;\ 20{,}0)\T$ é o ponto de consulta. Todas as
+distâncias dependem apenas do vetor diferença
+\[
+  \bm{\Delta}_i = \vx_i - \vx_{\text{novo}} = (\Delta_{i1}, \Delta_{i2})\T .
+\]
+
+%-------------------------------------------------------------------------------
+\subsection{Distâncias nas normas $\ell_1$, $\ell_2$ e $\ell_\infty$}
+
+\paragraph{Vetores diferença.} Subtraindo $\vx_{\text{novo}}$ de cada amostra:
+\begin{align*}
+  \bm{\Delta}_1 &= (5{,}0 - 6{,}0;\ 30 - 20)\T   = (-1;\ 10)\T, &
+  \bm{\Delta}_2 &= (7{,}0 - 6{,}0;\ 38 - 20)\T   = (1;\ 18)\T, \\
+  \bm{\Delta}_3 &= (9{,}0 - 6{,}0;\ 40 - 20)\T   = (3;\ 20)\T, &
+  \bm{\Delta}_4 &= (3{,}5 - 6{,}0;\ 19 - 20)\T   = (-2{,}5;\ -1)\T, \\
+  \bm{\Delta}_5 &= (8{,}0 - 6{,}0;\ 15 - 20)\T   = (2;\ -5)\T, &
+  \bm{\Delta}_6 &= (2{,}0 - 6{,}0;\ 35 - 20)\T   = (-4;\ 15)\T.
+\end{align*}
+
+\paragraph{Exemplo completo (amostra 1).} Com $\bm{\Delta}_1 = (-1;\ 10)\T$:
+\begin{align*}
+  d_1(\vx_1, \vx_{\text{novo}})      &= \abs{-1} + \abs{10} = 1 + 10 = 11, \\
+  d_2(\vx_1, \vx_{\text{novo}})      &= \sqrt{(-1)^2 + 10^2} = \sqrt{1 + 100} = \sqrt{101} \approx 10{,}0499, \\
+  d_\infty(\vx_1, \vx_{\text{novo}}) &= \max\{\abs{-1}, \abs{10}\} = \max\{1, 10\} = 10.
+\end{align*}
+
+\paragraph{Demais amostras.} O mesmo procedimento fornece:
+\begin{align*}
+  i=2:&\quad d_1 = 1 + 18 = 19, & d_2 &= \sqrt{1 + 324} = \sqrt{325} = 5\sqrt{13} \approx 18{,}0278, & d_\infty &= 18;\\
+  i=3:&\quad d_1 = 3 + 20 = 23, & d_2 &= \sqrt{9 + 400} = \sqrt{409} \approx 20{,}2237, & d_\infty &= 20;\\
+  i=4:&\quad d_1 = 2{,}5 + 1 = 3{,}5, & d_2 &= \sqrt{6{,}25 + 1} = \sqrt{7{,}25} = \tfrac{\sqrt{29}}{2} \approx 2{,}6926, & d_\infty &= 2{,}5;\\
+  i=5:&\quad d_1 = 2 + 5 = 7, & d_2 &= \sqrt{4 + 25} = \sqrt{29} \approx 5{,}3852, & d_\infty &= 5;\\
+  i=6:&\quad d_1 = 4 + 15 = 19, & d_2 &= \sqrt{16 + 225} = \sqrt{241} \approx 15{,}5242, & d_\infty &= 15.
+\end{align*}
+
+\Cref{tab:q1-distancias} reúne os valores exatos e a posição de cada amostra no
+ranking de proximidade (1 = vizinho mais próximo).
+
+\begin{table}[H]
+  \centering
+  \caption{Distâncias exatas de cada amostra a $\vx_{\text{novo}}$ e posição no ranking de vizinhos.}
+  \label{tab:q1-distancias}
+  \begin{tabular}{ccc|cc|ccc|cc}
+    \toprule
+    $i$ & $\Delta_{i1}$ & $\Delta_{i2}$ & $d_1$ & pos. & \multicolumn{2}{c}{$d_2$} & pos. & $d_\infty$ & pos. \\
+    \midrule
+    1 & $-1$     & $10$  & $11$      & 3   & $\sqrt{101}$        & $10{,}0499$ & 3 & $10$      & 3 \\
+    2 & $1$      & $18$  & $19$      & 4–5 & $5\sqrt{13}$        & $18{,}0278$ & 5 & $18$      & 5 \\
+    3 & $3$      & $20$  & $23$      & 6   & $\sqrt{409}$        & $20{,}2237$ & 6 & $20$      & 6 \\
+    4 & $-2{,}5$ & $-1$  & $3{,}5$   & 1   & $\sqrt{29}/2$       & $2{,}6926$  & 1 & $2{,}5$   & 1 \\
+    5 & $2$      & $-5$  & $7$       & 2   & $\sqrt{29}$         & $5{,}3852$  & 2 & $5$       & 2 \\
+    6 & $-4$     & $15$  & $19$      & 4–5 & $\sqrt{241}$        & $15{,}5242$ & 4 & $15$      & 4 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Os rankings induzidos são, portanto,
+\begin{align*}
+  \ell_1:\ & 4 \prec 5 \prec 1 \prec \{2, 6\} \prec 3 \quad (\text{empate em } d_1 = 19), \\
+  \ell_2:\ & 4 \prec 5 \prec 1 \prec 6 \prec 2 \prec 3, \\
+  \ell_\infty:\ & 4 \prec 5 \prec 1 \prec 6 \prec 2 \prec 3.
+\end{align*}
+
+\begin{observacao}
+  Os três vizinhos mais próximos ($4$, $5$ e $1$, nessa ordem) coincidem nas três
+  normas; a única diferença é o empate entre as amostras 2 e 6 na norma $\ell_1$,
+  desfeito em $\ell_2$ e $\ell_\infty$ a favor da amostra 6. O empate ocorre porque
+  $\ell_1$ soma os desvios: $1 + 18 = 4 + 15$; já $\ell_2$ e $\ell_\infty$
+  penalizam mais o maior desvio individual ($18 > 15$). Os valores também satisfazem
+  a cadeia $\norm{\bm\Delta}_\infty \le \norm{\bm\Delta}_2 \le \norm{\bm\Delta}_1$,
+  válida para todo vetor de $\R^n$, cuja interpretação geométrica é o aninhamento das
+  bolas unitárias (\cref{fig:q1-escala}, à esquerda).
+\end{observacao}
+
+%-------------------------------------------------------------------------------
+\subsection{Efeito da escala dos atributos}
+
+\paragraph{A escala afeta as distâncias.} Na norma euclidiana,
+$d_2^2 = \Delta_{i1}^2 + \Delta_{i2}^2$, e cada atributo contribui com o quadrado
+do seu desvio \emph{na sua própria unidade}. Como a idade varia em uma faixa
+($15$–$40$) muito maior que a da área ($2$–$9$), $\Delta_{i2}^2$ domina a soma. A
+fração de $d_2^2$ devida à idade é
+\[
+  \frac{\Delta_{i2}^2}{d_2^2} = \frac{100}{101},\ \frac{324}{325},\ \frac{400}{409},\
+  \frac{1}{7{,}25},\ \frac{25}{29},\ \frac{225}{241}
+  \approx 0{,}99;\ 0{,}997;\ 0{,}978;\ 0{,}138;\ 0{,}862;\ 0{,}934 .
+\]
+Em cinco das seis amostras, mais de $86\%$ da distância vem da idade: o $k$-NN
+praticamente ignora a área. A escolha da unidade é arbitrária (se a idade fosse
+medida em meses, todo $\Delta_{i2}$ seria multiplicado por $12$), mas altera o
+resultado.
+
+\paragraph{Estatísticas amostrais.} Para quantificar a disparidade, calculei
+média e variância amostral ($N-1 = 5$ no denominador) de cada atributo:
+\begin{align*}
+  \bar x_1 &= \tfrac{5 + 7 + 9 + 3{,}5 + 8 + 2}{6} = \tfrac{34{,}5}{6} = 5{,}75, \\
+  \bar x_2 &= \tfrac{30 + 38 + 40 + 19 + 15 + 35}{6} = \tfrac{177}{6} = 29{,}5, \\
+  s_1^2 &= \tfrac{(-0{,}75)^2 + 1{,}25^2 + 3{,}25^2 + (-2{,}25)^2 + 2{,}25^2 + (-3{,}75)^2}{5} \\
+        &= \tfrac{0{,}5625 + 1{,}5625 + 10{,}5625 + 5{,}0625 + 5{,}0625 + 14{,}0625}{5}
+         = \tfrac{36{,}875}{5} = 7{,}375, \\
+  s_2^2 &= \tfrac{0{,}5^2 + 8{,}5^2 + 10{,}5^2 + (-10{,}5)^2 + (-14{,}5)^2 + 5{,}5^2}{5} \\
+        &= \tfrac{0{,}25 + 72{,}25 + 110{,}25 + 110{,}25 + 210{,}25 + 30{,}25}{5}
+         = \tfrac{533{,}5}{5} = 106{,}7,
+\end{align*}
+onde cada parcela é $(x_{ij} - \bar x_j)^2$. Assim
+$s_1 \approx 2{,}7157$, $s_2 \approx 10{,}3296$ e $s_2^2/s_1^2 \approx 14{,}47$: a
+variância da idade é quase quinze vezes a da área.
+
+\paragraph{Interpretação geométrica.} Padronizar (z-score) significa usar
+$z_j = (x_j - \bar x_j)/s_j$, com as \emph{mesmas} $\bar x_j, s_j$ do treino
+aplicadas a $\vx_{\text{novo}}$. Como a translação por $\bar x_j$ se cancela na
+diferença, a distância padronizada é
+\begin{equation}
+  \label{eq:q1-dpad}
+  d_z(\vx_i, \vx_{\text{novo}})^2
+  = \frac{\Delta_{i1}^2}{s_1^2} + \frac{\Delta_{i2}^2}{s_2^2}
+  = \bm\Delta_i\T \bm{D}\inv \bm\Delta_i,
+  \qquad \bm{D} = \diag(s_1^2, s_2^2).
+\end{equation}
+Logo, comparar as duas geometrias é comparar dois conjuntos de nível:
+\begin{itemize}
+  \item a bola euclidiana bruta $\{\vx : \Delta_1^2 + \Delta_2^2 \le r^2\}$ é um
+        círculo nas unidades originais; nas coordenadas padronizadas
+        ($\Delta_j = s_j z_j$) ela vira a elipse $s_1^2 z_1^2 + s_2^2 z_2^2 \le r^2$,
+        de semieixos $r/s_1$ (longo, na direção da área) e $r/s_2$ (curto, na direção
+        da idade). Ou seja, quando um atributo tem variância muito maior, a bola fica
+        \emph{achatada na direção dele}: desvios pequenos de idade (relativos à sua
+        dispersão) já saem da bola, enquanto desvios grandes de área ainda cabem;
+  \item reciprocamente, a bola padronizada $d_z \le r$ é, no espaço bruto, a elipse
+        de semieixos $r s_1$ e $r s_2$ (\cref{fig:q1-escala}a, em roxo), que trata
+        igualmente um desvio-padrão de cada atributo.
+\end{itemize}
+
+\paragraph{Consequência para o $k$-NN.} O $k$-NN decide a partir da ordem das
+distâncias, então a distorção muda \emph{quem são os vizinhos}. Por
+\eqref{eq:q1-dpad}, com $s_1^2 = 59/8$ e $s_2^2 = 1067/10$:
+\begin{center}
+  \begin{tabular}{c|ccc|c}
+    \toprule
+    $i$ & $\Delta_{i1}^2/s_1^2$ & $\Delta_{i2}^2/s_2^2$ & $d_z^2$ & $d_z$ \\
+    \midrule
+    1 & $8/59 \approx 0{,}1356$    & $1000/1067 \approx 0{,}9372$ & $1{,}0728$ & $1{,}0358$ \\
+    2 & $8/59 \approx 0{,}1356$    & $3240/1067 \approx 3{,}0366$ & $3{,}1721$ & $1{,}7811$ \\
+    3 & $72/59 \approx 1{,}2203$   & $4000/1067 \approx 3{,}7488$ & $4{,}9692$ & $2{,}2292$ \\
+    4 & $50/59 \approx 0{,}8475$   & $10/1067 \approx 0{,}0094$   & $0{,}8568$ & $0{,}9257$ \\
+    5 & $32/59 \approx 0{,}5424$   & $250/1067 \approx 0{,}2343$  & $0{,}7767$ & $0{,}8813$ \\
+    6 & $128/59 \approx 2{,}1695$  & $2250/1067 \approx 2{,}1087$ & $4{,}2782$ & $2{,}0684$ \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+O ranking padronizado é $5 \prec 4 \prec 1 \prec 2 \prec 6 \prec 3$: o vizinho mais
+próximo deixa de ser a amostra 4 (classe 0) e passa a ser a amostra 5 (classe 1), e
+\textbf{a predição do 1-NN muda de $\hat c = 0$ para $\hat c = 1$}. Nos dados brutos,
+a amostra 5 é penalizada por estar 5 anos mais nova, embora isso seja menos de meio
+desvio-padrão da idade ($5/10{,}33 \approx 0{,}48$), enquanto a amostra 4 está
+$2{,}5/2{,}72 \approx 0{,}92$ desvio-padrão distante em área. Para $k=3$ o conjunto
+de vizinhos $\{1, 4, 5\}$ não muda, e as predições também não.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[c]{0.25\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{q1_bolas.pdf}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.73\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{q1_escala.pdf}
+  \end{minipage}
+  \caption{À esquerda, bolas unitárias de $\ell_1$ (losango), $\ell_2$ (círculo) e $\ell_\infty$
+  (quadrado). (a) Espaço bruto: círculo euclidiano até o 3º vizinho (cinza) e a bola
+  padronizada vista no espaço bruto (roxo). (b) Espaço padronizado: o círculo passa a
+  tratar os dois atributos de forma equivalente. Vizinhos destacados em verde.}
+  \label{fig:q1-escala}
+\end{figure}
+
+%-------------------------------------------------------------------------------
+\subsection{Dissimilaridade por cosseno e a desigualdade triangular}
+
+\paragraph{Contraexemplo.} Tome os vetores unitários de $\R^2$
+\[
+  \vu = (1;\ 0)\T, \qquad
+  \vv = \left(\tfrac{\sqrt2}{2};\ \tfrac{\sqrt2}{2}\right)\T, \qquad
+  \bm{w} = (0;\ 1)\T,
+\]
+nos ângulos $0$, $45^\circ$ e $90^\circ$. Como $\norm{\vu}_2 = \norm{\vv}_2 = \norm{\bm w}_2 = 1$,
+$d_{\cos}(\vu, \vv) = 1 - \inner{\vu, \vv}$, e
+\begin{align*}
+  d_{\cos}(\vu, \bm w) &= 1 - (1 \cdot 0 + 0 \cdot 1) = 1, \\
+  d_{\cos}(\vu, \vv)   &= 1 - \left(1 \cdot \tfrac{\sqrt2}{2} + 0 \cdot \tfrac{\sqrt2}{2}\right) = 1 - \tfrac{\sqrt2}{2}, \\
+  d_{\cos}(\vv, \bm w) &= 1 - \left(\tfrac{\sqrt2}{2} \cdot 0 + \tfrac{\sqrt2}{2} \cdot 1\right) = 1 - \tfrac{\sqrt2}{2}.
+\end{align*}
+Então
+\[
+  d_{\cos}(\vu, \vv) + d_{\cos}(\vv, \bm w) = 2 - \sqrt2 \approx 0{,}5858 \;<\; 1 = d_{\cos}(\vu, \bm w),
+\]
+e a desigualdade triangular é violada por uma margem de $\sqrt2 - 1 \approx 0{,}4142$.
+Logo $d_{\cos}$ não é uma métrica. \qed
+
+\begin{observacao}
+  A razão estrutural é que, para vetores unitários,
+  $\norm{\vu - \vv}_2^2 = 2 - 2\inner{\vu, \vv}$, isto é,
+  $d_{\cos}(\vu, \vv) = \tfrac12 \norm{\vu - \vv}_2^2$: a dissimilaridade por cosseno é
+  o \emph{quadrado} de uma distância, e quadrados de distâncias não satisfazem a
+  desigualdade triangular (para $a, b > 0$, $(a + b)^2 > a^2 + b^2$). Já
+  $\sqrt{2\, d_{\cos}}$ é uma métrica na esfera unitária. Além disso, $d_{\cos}$ viola a
+  separação de pontos: $d_{\cos}(\vu, 2\vu) = 0$ com $\vu \ne 2\vu$.
+\end{observacao}
+
+%-------------------------------------------------------------------------------
+\subsection{Classificação e regressão com $k$-NN}
+
+Uso a distância euclidiana da \cref{tab:q1-distancias} sobre os dados brutos,
+como pede o enunciado. O ranking é $4 \prec 5 \prec 1 \prec 6 \prec 2 \prec 3$.
+
+\paragraph{Classificação, $k = 1$.} O vizinho mais próximo é a amostra 4, com
+$c_4 = 0$. Logo $\hat c_{\text{novo}} = 0$.
+
+\paragraph{Classificação, $k = 3$.} Os vizinhos são as amostras $4$, $5$ e $1$, com
+classes $(c_4, c_5, c_1) = (0, 1, 0)$. São 2 votos para a classe 0 e 1 voto para a
+classe 1, e o voto majoritário dá $\hat c_{\text{novo}} = 0$.
+
+\paragraph{Regressão, $k = 3$.} Com os mesmos três vizinhos:
+\[
+  \hat y_{\text{novo}} = \frac{y_4 + y_5 + y_1}{3}
+  = \frac{1{,}9 + 4{,}5 + 2{,}5}{3}
+  = \frac{8{,}9}{3} = \frac{89}{30} \approx 2{,}9667 .
+\]
+
+\paragraph{Hipótese de suavidade e os extremos de $k$.} O $k$-NN supõe que a função
+alvo $f$ varia pouco em vizinhanças pequenas: pontos próximos em $\R^2$ têm alvos
+parecidos. Para a regressão, com $y_i = f(\vx_i) + \varepsilon_i$, ruído
+independente de média zero e variância $\sigma^2$, e entradas fixas, o erro esperado
+em $\vx_{\text{novo}}$ se decompõe em
+\[
+  \E\big[(y - \hat f_k(\vx_{\text{novo}}))^2\big]
+  = \sigma^2
+  + \underbrace{\Big[f(\vx_{\text{novo}}) - \tfrac1k \textstyle\sum_{\ell=1}^{k} f(\vx_{(\ell)})\Big]^2}_{\text{viés}^2}
+  + \underbrace{\frac{\sigma^2}{k}}_{\text{variância}},
+\]
+onde $\vx_{(\ell)}$ é o $\ell$-ésimo vizinho. A variância cai com $k$, mas o viés
+cresce, porque entram vizinhos cada vez mais distantes, em que a suavidade deixa de
+valer.
+\begin{itemize}
+  \item \textbf{$k = 1$ (viés baixo, variância alta).} A predição copia o alvo de um
+        único ponto (variância $\sigma^2$). A fronteira é formada por arestas das células de
+        Voronoi: irregular, com erro de treino nulo e sensível a uma única amostra ruidosa
+        (sobreajuste). Aqui, $\hat c = 0$ depende só da amostra 4.
+  \item \textbf{$k = N = 6$ (viés máximo, variância mínima).} A predição é constante em
+        todo o espaço, $\hat c = 0$ (4 votos contra 2) e $\hat y = \bar y = 18{,}1/6 \approx 3{,}0167$:
+        não há fronteira de decisão e o modelo ignora $\vx$ (subajuste).
+\end{itemize}
+O $k$ ideal fica entre os extremos e é escolhido, na prática, por validação cruzada.
+
+%-------------------------------------------------------------------------------
+\subsection{Validação numérica}
+
+O script \texttt{src/questao1.py} calcula todas as distâncias de uma vez por
+\emph{broadcasting} (\texttt{delta = X[:, None, :] - Q[None, :, :]}, cada norma é uma
+redução no último eixo) e confere:
+\begin{center}
+  \small
+  \begin{tabular}{lcc}
+    \toprule
+    Conferência & Erro & Tolerância \\
+    \midrule
+    $d_1$, $d_2$, $d_\infty$ do NumPy vs.\ \cref{tab:q1-distancias} & $0$ & $10^{-12}$ \\
+    $d_z$ do NumPy vs.\ \eqref{eq:q1-dpad} & $2{,}2\times10^{-16}$ & $10^{-12}$ \\
+    Contraexemplo: $d(\vu,\bm w) = 1$ e soma $= 2 - \sqrt2$ & $0$ & $10^{-15}$ \\
+    $\hat y_{\text{novo}}(k{=}3) = 89/30$ & $0$ & $10^{-15}$ \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+Também confirma os rankings (com o empate em $\ell_1$) e as classes previstas, nos
+dados brutos e padronizados.
+
+%-------------------------------------------------------------------------------
+\subsection{Discussão}
+
+\begin{itemize}
+  \item O fator dominante não é a escolha da norma, e sim a \emph{escala}: as três normas
+        concordam nos três vizinhos, mas sem padronização a idade responde por mais de
+        $86\%$ da distância em cinco das seis amostras, e padronizar muda a resposta do
+        1-NN. A padronização (com estatísticas do treino) deve preceder qualquer método
+        baseado em distâncias.
+  \item O cosseno mede similaridade de direção, mas não é métrica; estruturas que usam a
+        desigualdade triangular (árvores métricas) não podem usá-lo diretamente.
+\end{itemize}

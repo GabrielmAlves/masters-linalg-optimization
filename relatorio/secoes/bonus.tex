@@ -1,0 +1,179 @@
+\section{Bônus --- Operador proximal e ISTA/FISTA}
+\label{sec:bonus}
+
+Quero minimizar $F(\vw) = f(\vw) + g(\vw)$, com
+\[
+  f(\vw) = \tfrac12\norm{X\vw - \vy}_2^2, \qquad g(\vw) = \lambda\norm{\vw}_1 = \lambda\sum_{i=1}^d \abs{w_i}, \qquad \lambda > 0 .
+\]
+$f$ é convexa e diferenciável, com $\grad f(\vw) = X\T(X\vw - \vy)$ e $\hess f = X\T X$; $g$ é
+convexa, mas não é diferenciável onde alguma coordenada se anula.
+
+%-------------------------------------------------------------------------------
+\subsection{Subgradientes e condição de otimalidade}
+
+\begin{definicao}
+  Seja $h : \R^d \to \R$ convexa. Um vetor $\bm s$ é \emph{subgradiente} de $h$ em $\vw$ se
+  $h(\vv) \ge h(\vw) + \bm s\T(\vv - \vw)$ para todo $\vv$. O conjunto dos subgradientes é o
+  \emph{subdiferencial} $\partial h(\vw)$.
+\end{definicao}
+
+\paragraph{Subdiferencial de $\abs{x}$.} Se $x > 0$ e $s \in \partial\abs{\cdot}(x)$, tomando
+$v = x \pm \delta$ com $0 < \delta < x$ obtenho $\pm\delta \ge \pm s\delta$, isto é, $s \le 1$ e
+$s \ge 1$; e $s = 1$ de fato serve, pois $\abs v \ge v$. O caso $x < 0$ é simétrico. Em $x = 0$ a
+condição é $\abs v \ge sv$ para todo $v$, que vale se e só se $\abs s \le 1$ (tome $v = \pm1$). Logo
+\[
+  \partial\abs{x} =
+  \begin{cases}
+    \{+1\}, & x > 0,\\
+    [-1, 1], & x = 0,\\
+    \{-1\}, & x < 0,
+  \end{cases}
+  \qquad\text{e}\qquad
+  \partial\norm{\vw}_1 = \partial\abs{w_1} \times \cdots \times \partial\abs{w_d},
+\]
+a última igualdade porque $\norm{\cdot}_1$ é soma de funções de coordenadas distintas.
+
+\paragraph{Otimalidade.} Pela própria definição, $\vw^\ast$ minimiza $F$ se e só se
+$F(\vv) \ge F(\vw^\ast) + \bm 0\T(\vv - \vw^\ast)$ para todo $\vv$, isto é,
+$\bm 0 \in \partial F(\vw^\ast)$. Como $f$ é diferenciável e $g$ é convexa e finita, vale a regra
+da soma $\partial F = \grad f + \partial g$, e a condição necessária e suficiente fica
+\begin{equation}
+  \label{eq:bonus-kkt}
+  \bm 0 \in X\T(X\vw^\ast - \vy) + \lambda\,\partial\norm{\vw^\ast}_1
+  \iff
+  \begin{cases}
+    \bm x_{:i}\T(\vy - X\vw^\ast) = \lambda\sign(w_i^\ast), & w_i^\ast \neq 0,\\
+    \abs{\bm x_{:i}\T(\vy - X\vw^\ast)} \le \lambda, & w_i^\ast = 0,
+  \end{cases}
+\end{equation}
+em que $\bm x_{:i}$ é a $i$-ésima coluna de $X$. Um atributo fica fora do modelo quando sua
+correlação com o resíduo não supera $\lambda$. Em particular, $\vw^\ast = \bm 0$ se e só se
+$\lambda \ge \lambda_{\max} := \norm{X\T\vy}_\infty$.
+
+%-------------------------------------------------------------------------------
+\subsection{Operador proximal e soft-thresholding}
+
+Para $\gamma > 0$, $\prox_{\gamma g}(\vv) = \argmin_{\vw}\{ g(\vw) + \tfrac{1}{2\gamma}\norm{\vw - \vv}_2^2 \}$.
+Com $g = \lambda\norm{\cdot}_1$, o objetivo é
+$\sum_{i=1}^d \varphi_i(w_i)$, com $\varphi_i(w) = \lambda\abs w + \tfrac{1}{2\gamma}(w - v_i)^2$: cada parcela
+depende de uma só coordenada, e o problema se \emph{desacopla} em $d$ problemas escalares.
+Cada $\varphi_i$ é fortemente convexa, logo tem minimizador único $p$, caracterizado por
+$0 \in \lambda\,\partial\abs{p} + (p - v_i)/\gamma$, ou seja, $v_i - p \in \gamma\lambda\,\partial\abs{p}$:
+\begin{itemize}
+  \item $p > 0$: $v_i - p = \gamma\lambda$, isto é, $p = v_i - \gamma\lambda$, coerente se e só se $v_i > \gamma\lambda$;
+  \item $p < 0$: $p = v_i + \gamma\lambda$, coerente se e só se $v_i < -\gamma\lambda$;
+  \item $p = 0$: $v_i \in [-\gamma\lambda, \gamma\lambda]$, isto é, $\abs{v_i} \le \gamma\lambda$.
+\end{itemize}
+Os três casos cobrem a reta sem sobreposição, e juntos dão
+\[
+  \bigl[\prox_{\gamma\lambda\norm{\cdot}_1}(\vv)\bigr]_i = \mathcal S_{\gamma\lambda}(v_i)
+  = \sign(v_i)\max\{\abs{v_i} - \gamma\lambda,\ 0\} .
+\]
+
+\paragraph{Esparsidade.} O terceiro caso prova que $\mathcal S_{\gamma\lambda}(v_i) = 0$ sempre que
+$\abs{v_i} \le \gamma\lambda$: um \emph{intervalo inteiro} de entradas é levado exatamente a zero,
+porque o subdiferencial de $\abs\cdot$ na origem é o intervalo $[-1, 1]$, capaz de ``absorver''
+qualquer inclinação do termo quadrático até $\gamma\lambda$. Com a penalidade $\ell_2$,
+$g = \lambda\norm{\cdot}_2^2$, a mesma conta dá $\prox_{\gamma g}(\vv) = \vv/(1 + 2\gamma\lambda)$: um
+encolhimento proporcional, que só zera $v_i = 0$. A $\ell_2$ é suave na origem (gradiente nulo),
+e não há ``bico'' que segure a coordenada em zero.
+
+%-------------------------------------------------------------------------------
+\subsection{ISTA e FISTA}
+
+\paragraph{Dedução do ISTA.} Como $\hess f = X\T X$, $f$ é $L_f$-suave com
+$L_f = \lmax(X\T X)$ (Questão 5, Parte A). O majorante quadrático em torno de $\vw_t$ dá, para todo $\vw$,
+\[
+  F(\vw) \le Q(\vw; \vw_t) := f(\vw_t) + \grad f(\vw_t)\T(\vw - \vw_t) + \tfrac{L_f}{2}\norm{\vw - \vw_t}^2 + g(\vw),
+\]
+com igualdade em $\vw = \vw_t$. Completando o quadrado,
+$Q(\vw; \vw_t) = \tfrac{L_f}{2}\norm*{\vw - (\vw_t - \tfrac{1}{L_f}\grad f(\vw_t))}^2 + g(\vw) + \text{const}$,
+e o minimizador de $Q$ é um passo de gradiente seguido do prox com $\gamma = 1/L_f$:
+\begin{equation}
+  \label{eq:bonus-ista}
+  \vw_{t+1} = \mathcal S_{\lambda/L_f}\!\left(\vw_t - \tfrac{1}{L_f}X\T(X\vw_t - \vy)\right).
+\end{equation}
+Por construção, $F(\vw_{t+1}) \le Q(\vw_{t+1}; \vw_t) \le Q(\vw_t; \vw_t) = F(\vw_t)$: o ISTA é
+\emph{monótono}. Os pontos fixos de \eqref{eq:bonus-ista} são exatamente os pontos que satisfazem
+\eqref{eq:bonus-kkt}, pela caracterização do prox acima. Para $F$ convexa geral vale
+$F(\vw_t) - F^\ast \le L_f\norm{\vw_0 - \vw^\ast}^2/(2t)$ (Beck e Teboulle, 2009).
+
+\paragraph{Taxa linear quando $X\T X \succ 0$.} No meu experimento $N > d$ e $X$ tem posto
+completo, então $\mu = \lmin(X\T X) > 0$. O prox é não expansivo,
+$\norm{\prox(\bm a) - \prox(\bm b)} \le \norm{\bm a - \bm b}$ (cada $\mathcal S$ é $1$-Lipschitz), e
+$\vw^\ast$ é ponto fixo. Logo
+\[
+  \norm{\vw_{t+1} - \vw^\ast}
+  \le \norm*{\bigl(I - \tfrac{1}{L_f}X\T X\bigr)(\vw_t - \vw^\ast)}
+  \le \Bigl(1 - \frac{\mu}{L_f}\Bigr)\norm{\vw_t - \vw^\ast},
+\]
+pois os autovalores de $I - X\T X/L_f$ estão em $[0, 1 - \mu/L_f]$. É a mesma análise modal
+da Questão 5, agora com o prox no meio.
+
+\paragraph{FISTA.} O FISTA aplica o passo \eqref{eq:bonus-ista} a um ponto extrapolado à la
+Nesterov: com $\bm z_0 = \vw_0$ e $t_0 = 1$,
+\[
+  \vw_{k+1} = \mathcal S_{\lambda/L_f}\!\bigl(\bm z_k - \tfrac{1}{L_f}\grad f(\bm z_k)\bigr),\quad
+  t_{k+1} = \tfrac{1 + \sqrt{1 + 4t_k^2}}{2},\quad
+  \bm z_{k+1} = \vw_{k+1} + \tfrac{t_k - 1}{t_{k+1}}(\vw_{k+1} - \vw_k).
+\]
+O custo por iteração é o mesmo, e a cota melhora de $\mathcal O(1/t)$ para
+$F(\vw_k) - F^\ast \le 2L_f\norm{\vw_0 - \vw^\ast}^2/(k+1)^2$. Em troca, o método deixa de ser monótono.
+
+%-------------------------------------------------------------------------------
+\subsection{Validação: recuperação do suporte}
+
+\paragraph{Configuração.} Seguindo o enunciado, $N = 50$, $d = 10$ e
+$\vw_{\text{true}} = (3;\ -2;\ 1{,}5;\ 0;\ \dots;\ 0)$. As entradas de $X$ são $\mathcal N(0, 1)$ e
+$\vy = X\vw_{\text{true}} + \bm\varepsilon$, com $\varepsilon_n \sim \mathcal N(0;\ 0{,}5^2)$ e semente
+fixa. Escolhi $\lambda = 10$: a condição \eqref{eq:bonus-kkt} pede que $\lambda$ domine
+$\max_i\abs{\bm x_{:i}\T\bm\varepsilon}$, cuja ordem é $\sigma\sqrt{2N\ln d} \approx 7{,}6$.
+O script é \texttt{src/bonus.py}, e todo $\vw^\ast$ citado é o ótimo obtido com FISTA longo
+seguido de ISTA, conferido por \eqref{eq:bonus-kkt}. Aqui $L_f = 90{,}04$, $\mu = 11{,}22$ e
+$\kappa = 8{,}03$.
+
+\paragraph{Resultado.} O ISTA zera exatamente (\texttt{== 0.0}) as sete coordenadas
+espúrias, com sinais corretos no suporte:
+\[
+  \vw^\ast = (2{,}760;\ -1{,}784;\ 1{,}304;\ 0;\ 0;\ 0;\ 0;\ 0;\ 0;\ 0).
+\]
+Os mínimos quadrados e o Ridge com o mesmo $\lambda$ não têm nenhum zero (os coeficientes espúrios
+ficam entre $0{,}005$ e $0{,}12$ em módulo). O suporte definitivo aparece já na iteração $5$. Restrita ao suporte
+$S$ com sinais $\bm s$, \eqref{eq:bonus-kkt} vira um sistema linear,
+$\vw^\ast_S = (X_S\T X_S)\inv(X_S\T\vy - \lambda\bm s)$: é o OLS de $S$ deslocado contra o sinal.
+Esse é o \emph{viés} do Lasso, $\norm{\vw^\ast - \vw_{\text{true}}} = 0{,}378$ contra $0{,}174$ do OLS.
+Na prática, ajusta-se o OLS no suporte selecionado para removê-lo. O suporte é exato para
+$\lambda \in [2{,}5;\ 66]$, na grade da \cref{fig:bonus}(b), e em $84$ de $100$ sementes com $\lambda = 10$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{bonus_ista}
+  \caption{(a) Gap $F(\vw_t) - F^\ast$ do ISTA e do FISTA no problema do enunciado
+    ($\kappa \approx 8$) e numa variante com colunas correlacionadas ($\kappa \approx 755$),
+    com a cota do FISTA. (b) Caminho de regularização: os coeficientes espúrios
+    (tracejados) ficam em zero até $\lambda \approx 2{,}5$. A linha vertical marca $\lambda = 10$.}
+  \label{fig:bonus}
+\end{figure}
+
+\paragraph{ISTA $\times$ FISTA.} Contando a primeira iteração a partir da qual o gap fica abaixo
+da tolerância: com $\kappa \approx 8$, ISTA e FISTA levam $15$ e $14$ iterações até $10^{-4}$ e $24$ e $31$ até
+$10^{-8}$; numa variante com colunas correlacionadas ($X\,C\T$, $C C\T = [0{,}95^{\abs{i-j}}]$, mesmo ruído,
+$\kappa \approx 755$), levam $194$ e $40$ até $10^{-2}$, $624$ e $155$ até $10^{-4}$ e $1523$ e $941$ até $10^{-8}$.
+Com $\kappa \approx 8$, a taxa linear $1 - \mu/L_f = 0{,}875$ já é rápida, e o momento do FISTA,
+com coeficiente $(t_k - 1)/t_{k+1} \to 1$, passa do ponto e oscila. Com $\kappa \approx 755$, a taxa
+linear é $0{,}9987$ e o regime $\mathcal O(1/t)$ domina por centenas de iterações. Aí o FISTA
+chega a $10^{-2}$ quase $5\times$ antes.
+
+\paragraph{Conferências.} O script confere:
+\begin{itemize}
+  \item $\partial\abs x$ e o prox: $\mathcal S$ coincide com o $\argmin$ por força bruta (grade de $10^{-4}$), e $v - p = \gamma\lambda\sign(p)$ vale exatamente;
+  \item a otimalidade: o resíduo de \eqref{eq:bonus-kkt} no suporte é $1{,}2\times10^{-14}$, o ponto fixo de \eqref{eq:bonus-ista} é exato, e $\vw^\ast = \bm 0$ para $\lambda \ge \lambda_{\max} = 132{,}96$;
+  \item a forma fechada no suporte: erro de $1{,}3\times10^{-15}$;
+  \item a monotonicidade do ISTA e as cotas $\mathcal O(1/t)$ e $\mathcal O(1/t^2)$ em todas as iterações.
+\end{itemize}
+
+\paragraph{Discussão.} A $\ell_1$ produz zeros \emph{exatos} porque seu subdiferencial na origem
+é um intervalo. O operador proximal transforma isso num algoritmo de custo igual ao do
+gradiente descendente, e o ISTA herda do GD toda a análise de passo ($1/L_f$) e de
+condicionamento. O preço da seleção é o viés de encolhimento. A aceleração do FISTA compensa
+justamente quando o condicionamento é ruim, de novo o papel de $\kappa$ visto nas Questões 5 e 6.

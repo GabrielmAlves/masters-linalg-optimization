@@ -1,0 +1,426 @@
+\section{Questão 2 --- Regressão linear, postos e mínimos quadrados}
+\label{sec:questao2}
+
+Nesta questão o dataset $\mathcal{D}$ é usado para regressão: quero prever o
+preço $y$ a partir da área $x_1$ e da idade $x_2$ com um modelo linear com
+intercepto, $y \approx w_0 + w_1 x_1 + w_2 x_2$.
+
+%-------------------------------------------------------------------------------
+\subsection{Formulação matricial e postos de $X$ e $[X\,|\,\vy]$}
+
+\paragraph{Matriz de projeto (A.1).} Cada linha de $X$ é uma amostra, com o
+atributo constante $x_0 = 1$ na primeira coluna:
+\[
+  X =
+  \begin{bmatrix}
+    1 & 5{,}0 & 30 \\
+    1 & 7{,}0 & 38 \\
+    1 & 9{,}0 & 40 \\
+    1 & 3{,}5 & 19 \\
+    1 & 8{,}0 & 15 \\
+    1 & 2{,}0 & 35
+  \end{bmatrix} \in \R^{6\times 3},
+  \qquad
+  \vy =
+  \begin{bmatrix} 2{,}5 \\ 3{,}8 \\ 4{,}2 \\ 1{,}9 \\ 4{,}5 \\ 1{,}2 \end{bmatrix} \in \R^{6},
+  \qquad
+  \vw = \begin{bmatrix} w_0 \\ w_1 \\ w_2 \end{bmatrix}.
+\]
+
+\paragraph{O sistema $X\vw = \vy$ (A.2).} Exigir que o modelo acerte todas as amostras é
+escrever as $6$ equações $w_0 + x_{i1}w_1 + x_{i2}w_2 = y_i$, $i = 1, \dots, 6$ (a primeira é
+$w_0 + 5\,w_1 + 30\,w_2 = 2{,}5$), em $3$ incógnitas: um sistema \emph{sobredeterminado}.
+
+\paragraph{Escalonamento de $[X\,|\,\vy]$.} Escalonando a matriz aumentada, obtenho
+os dois postos de uma vez: as três primeiras colunas mostram $\rk(X)$ e a última
+mostra se $\vy$ aumenta o posto. As operações são: (i) $L_i \leftarrow L_i - L_1$,
+$i = 2, \dots, 6$, que dá as linhas $2$ a $6$ iguais a
+$(0;\, 2;\, 8 \,|\, \tfrac{13}{10})$, $(0;\, 4;\, 10 \,|\, \tfrac{17}{10})$, $(0;\, -\tfrac32;\, -11 \,|\, -\tfrac35)$,
+$(0;\, 3;\, -15 \,|\, 2)$ e $(0;\, -3;\, 5 \,|\, -\tfrac{13}{10})$; (ii) com o pivô $2$:
+$L_3 \leftarrow L_3 - 2L_2$, $L_4 \leftarrow L_4 + \tfrac34 L_2$, $L_5 \leftarrow L_5 - \tfrac32 L_2$,
+$L_6 \leftarrow L_6 + \tfrac32 L_2$, que dá as colunas $3$ e $4$ das linhas $3$ a $6$ iguais a
+$(-6 \,|\, -\tfrac{9}{10})$, $(-5 \,|\, \tfrac38)$, $(-27 \,|\, \tfrac1{20})$ e $(17 \,|\, \tfrac{13}{20})$ (por exemplo,
+$-11 + \tfrac34\cdot 8 = -5$ e $-\tfrac35 + \tfrac34\cdot\tfrac{13}{10} = \tfrac38$); (iii) com o pivô $-6$:
+$L_4 \leftarrow L_4 - \tfrac56 L_3$, $L_5 \leftarrow L_5 - \tfrac92 L_3$ e $L_6 \leftarrow L_6 + \tfrac{17}{6} L_3$. O resultado é
+\[
+  \left[\begin{array}{ccc|c}
+    1 & 5 & 30 & 2{,}5 \\
+    1 & 7 & 38 & 3{,}8 \\
+    1 & 9 & 40 & 4{,}2 \\
+    1 & 3{,}5 & 19 & 1{,}9 \\
+    1 & 8 & 15 & 4{,}5 \\
+    1 & 2 & 35 & 1{,}2
+  \end{array}\right]
+  \;\longrightarrow\;
+  \left[\begin{array}{ccc|c}
+    1 & 5 & 30 & \tfrac52 \\[2pt]
+    0 & 2 & 8 & \tfrac{13}{10} \\[2pt]
+    0 & 0 & -6 & -\tfrac{9}{10} \\[2pt]
+    0 & 0 & 0 & \tfrac98 \\[2pt]
+    0 & 0 & 0 & \tfrac{41}{10} \\[2pt]
+    0 & 0 & 0 & -\tfrac{19}{10}
+  \end{array}\right].
+\]
+Conferindo a linha 4: $-5 - \tfrac56(-6) = 0$ e
+$\tfrac38 - \tfrac56\big(-\tfrac9{10}\big) = \tfrac38 + \tfrac34 = \tfrac98$.
+
+\begin{itemize}
+  \item A parte de $X$ tem pivôs nas três colunas ($1$, $2$ e $-6$), logo
+        $\boxed{\rk(X) = 3}$: as colunas $\bm 1$, $\vx_1$ e $\vx_2$ são linearmente
+        independentes e $X$ tem posto coluna completo.
+  \item Na matriz aumentada aparece um quarto pivô ($\tfrac98 \neq 0$) na coluna de
+        $\vy$. Como $[X\,|\,\vy]$ tem $4$ colunas, $\boxed{\rk([X\,|\,\vy]) = 4}$.
+\end{itemize}
+
+\paragraph{Rouché--Capelli.} O sistema $X\vw = \vy$ tem solução se, e somente se,
+$\rk(X) = \rk([X\,|\,\vy])$; havendo solução, ela é única quando esse posto comum é
+igual ao número de incógnitas. Aqui $\rk(X) = 3 < 4 = \rk([X\,|\,\vy])$, então o
+sistema é \textbf{incompatível}: não existe $\vw$ com $X\vw = \vy$. Em termos de
+linhas, a linha $4$ escalonada diz $0\,w_0 + 0\,w_1 + 0\,w_2 = \tfrac98$, que é
+impossível.
+
+\paragraph{Geometria.} $X\vw = w_0\bm 1 + w_1\vx_1 + w_2\vx_2$ percorre o espaço
+coluna $\Col(X)$, que é um subespaço de dimensão $3$ dentro de $\R^6$. Resolver
+$X\vw = \vy$ é pedir que $\vy$ seja combinação linear das colunas, isto é,
+$\vy \in \Col(X)$. O posto $4$ da matriz aumentada diz exatamente que $\vy$ aponta
+para fora desse subespaço: $\Col([X\,|\,\vy])$ tem uma dimensão a mais que
+$\Col(X)$.
+
+\paragraph{Significado físico.} Os preços reais não são função exatamente linear de
+área e idade (localização, conservação, negociação, erros de medida). Escrevendo
+$\vy = X\vw^\star + \bm\varepsilon$, um ruído com densidade contínua tem componente
+fora de $\Col(X)$ com probabilidade $1$, pois um subespaço de dimensão $3$ tem medida
+nula em $\R^6$. Com mais amostras que parâmetros, $\vy \notin \Col(X)$ é a regra; por
+isso busco o $X\vw$ \emph{mais perto possível} de $\vy$ (item B).
+
+%-------------------------------------------------------------------------------
+\subsection{Colinearidade exata: coluna $x_3 = 2{,}5\,x_1$}
+\label{sec:q2-colinear}
+
+Acrescentando a coluna artificial $\vx_3 = 2{,}5\,\vx_1 = (12{,}5;\ 17{,}5;\ 22{,}5;\ 8{,}75;\ 20;\ 5)\T$ obtenho
+$\tilde X = [\,\bm 1 \;\; \vx_1 \;\; \vx_2 \;\; \vx_3\,] \in \R^{6\times 4}$.
+
+\paragraph{Posto de $\tilde X$.} A nova coluna é combinação linear das anteriores:
+$\vx_3 - \tfrac52\vx_1 = \bm 0$, ou seja,
+\[
+  \tilde X \bm n = \bm 0 \quad\text{com}\quad \bm n = \big(0;\ \tfrac52;\ 0;\ -1\big)\T \neq \bm 0 .
+\]
+Logo $\Col(\tilde X) = \Col(X)$ (a coluna nova não acrescenta direção) e
+$\rk(\tilde X) = \rk(X) = 3 < 4$. Pelo teorema do posto-nulidade,
+$\dim \Null(\tilde X) = 4 - 3 = 1$, e o núcleo é a reta gerada por $\bm n$.
+
+\paragraph{Posto da matriz de Gram.}
+\begin{lema}\label{lem:q2-gram}
+  Para qualquer $A \in \R^{m\times n}$, $\Null(A\T A) = \Null(A)$ e, portanto,
+  $\rk(A\T A) = \rk(A)$.
+\end{lema}
+\begin{proof}
+  Se $A\bm v = \bm 0$, então $A\T A\bm v = A\T\bm 0 = \bm 0$. Reciprocamente, se
+  $A\T A\bm v = \bm 0$, multiplicando à esquerda por $\bm v\T$:
+  $0 = \bm v\T A\T A \bm v = (A\bm v)\T(A\bm v) = \norm{A\bm v}_2^2$, logo
+  $A\bm v = \bm 0$. Os dois núcleos coincidem e, pelo teorema do posto-nulidade,
+  $\rk(A\T A) = n - \dim\Null(A\T A) = n - \dim\Null(A) = \rk(A)$.
+\end{proof}
+Assim, $\rk(\tilde X\T\tilde X) = 3$, embora a matriz seja $4\times 4$: ela é
+\textbf{singular} ($\det = 0$), com autovetor $\bm n$ de autovalor $0$. De fato, seu
+bloco $3\times3$ superior é a matriz $X\T X$ do item B.1, e sua quarta linha é
+$\tfrac52$ vezes a segunda:
+$\big(\tfrac{345}{4};\ \tfrac{4705}{8};\ \tfrac{10325}{4};\ \tfrac{23525}{16}\big)
+= \tfrac52\big(\tfrac{69}{2};\ \tfrac{941}{4};\ \tfrac{2065}{2};\ \tfrac{4705}{8}\big)$.
+
+\paragraph{Multicolinearidade exata e unicidade de $\vw$.} Há
+\emph{multicolinearidade exata} quando as colunas da matriz de projeto são
+linearmente dependentes, isto é, $\rk(\tilde X) <$ número de colunas, ou
+equivalentemente $\Null(\tilde X) \neq \{\bm 0\}$. Nesse caso as equações normais
+$\tilde X\T\tilde X\vw = \tilde X\T\vy$ continuam tendo solução (o lado direito
+está em $\Col(\tilde X\T) = \Col(\tilde X\T\tilde X)$), mas \textbf{não têm solução
+única}: se $\vw^\star$ é solução, então
+$\tilde X\T\tilde X(\vw^\star + t\bm n) = \tilde X\T\tilde X\vw^\star + t\,\tilde X\T(\tilde X\bm n)
+= \tilde X\T\vy$ para todo $t\in\R$. Partindo de $\hw$ do modelo com três colunas
+(item B.1) completado com $w_3 = 0$, todas as soluções são
+\[
+  \vw(t) = \big(\hat w_0;\ \hat w_1 + \tfrac52 t;\ \hat w_2;\ -t\big)\T, \qquad t \in \R .
+\]
+Só a combinação $w_1 + \tfrac52 w_3 = \hat w_1$ é determinada pelos dados: o
+efeito da área pode ser dividido de infinitas maneiras entre $x_1$ e $x_3$, e os
+coeficientes individuais deixam de ter interpretação. Entre todas as soluções, a
+de norma mínima (a que \texttt{np.linalg.lstsq} devolve, via pseudoinversa) sai
+de $\frac{d}{dt}\norm{\vw(t)}_2^2 = 2\cdot\tfrac52\big(\hat w_1 + \tfrac52 t\big) + 2t = 0$,
+isto é, $t = -\tfrac{10}{29}\hat w_1$, o que dá $w_1 = \tfrac{4}{29}\hat w_1 \approx 0{,}0677$ e
+$w_3 = \tfrac{10}{29}\hat w_1 \approx 0{,}1693$.
+
+\paragraph{As predições continuam únicas.}
+\begin{proposicao}
+  Se $\vw$ e $\vw'$ resolvem as equações normais
+  $\tilde X\T\tilde X\vw = \tilde X\T\vy$, então $\tilde X\vw = \tilde X\vw'$.
+\end{proposicao}
+\begin{proof}
+  Subtraindo as duas equações, $\tilde X\T\tilde X(\vw - \vw') = \bm 0$. Pelo
+  \cref{lem:q2-gram}, $\tilde X(\vw - \vw') = \bm 0$, ou seja,
+  $\tilde X\vw = \tilde X\vw'$.
+\end{proof}
+Geometricamente, $\hy$ é a projeção ortogonal de $\vy$ sobre
+$\Col(\tilde X) = \Col(X)$, única por mais geradores redundantes que o subespaço tenha:
+as predições do modelo com quatro colunas são \emph{as mesmas} do modelo com três. Perde-se
+a identificabilidade dos parâmetros, não a capacidade de prever. Numericamente,
+$\tilde X\T\tilde X$ tem um autovalor da ordem de $10^{-12}$ (contra $\lmax \approx 7175$) e
+$\kappa \sim 10^{18}$, e invertê-la não faz sentido.
+
+%-------------------------------------------------------------------------------
+\subsection{Equações normais e solução $\hw$}
+
+\paragraph{Formulação (B.1).} Como $X\vw = \vy$ não tem solução, minimizo a soma
+dos quadrados dos resíduos:
+\[
+  \hw = \argmin_{\vw\in\R^3} f(\vw), \qquad
+  f(\vw) = \norm{X\vw - \vy}_2^2 = \sum_{i=1}^{6}\big(w_0 + w_1x_{i1} + w_2x_{i2} - y_i\big)^2 .
+\]
+Expandindo,
+$f(\vw) = (X\vw - \vy)\T(X\vw - \vy) = \vw\T X\T X\vw - 2\,\vy\T X\vw + \vy\T\vy$,
+e, como $X\T X$ é simétrica,
+\[
+  \grad f(\vw) = 2X\T X\vw - 2X\T\vy, \qquad \hess f(\vw) = 2X\T X .
+\]
+A Hessiana é semidefinida positiva ($\bm v\T X\T X\bm v = \norm{X\bm v}_2^2 \ge 0$) e,
+como $\rk(X) = 3$, o \cref{lem:q2-gram} dá $\Null(X\T X) = \{\bm 0\}$: ela é definida
+positiva. Então $f$ é estritamente convexa e seu único minimizador é o ponto
+crítico, dado pelas \textbf{equações normais}
+\[
+  X\T X\,\hw = X\T\vy .
+\]
+
+\paragraph{Matriz de Gram $X\T X$.} A entrada $(j,k)$ é o produto interno entre as
+colunas $j$ e $k$ de $X$. As somas necessárias são:
+\begin{align*}
+  \textstyle\sum_i 1 &= 6, \\
+  \textstyle\sum_i x_{i1} &= 5 + 7 + 9 + 3{,}5 + 8 + 2 = 34{,}5, \\
+  \textstyle\sum_i x_{i2} &= 30 + 38 + 40 + 19 + 15 + 35 = 177, \\
+  \textstyle\sum_i x_{i1}^2 &= 25 + 49 + 81 + 12{,}25 + 64 + 4 = 235{,}25, \\
+  \textstyle\sum_i x_{i1}x_{i2} &= 150 + 266 + 360 + 66{,}5 + 120 + 70 = 1032{,}5, \\
+  \textstyle\sum_i x_{i2}^2 &= 900 + 1444 + 1600 + 361 + 225 + 1225 = 5755 .
+\end{align*}
+Logo
+\[
+  X\T X =
+  \begin{bmatrix}
+    6 & 34{,}5 & 177 \\
+    34{,}5 & 235{,}25 & 1032{,}5 \\
+    177 & 1032{,}5 & 5755
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    6 & \tfrac{69}{2} & 177 \\[2pt]
+    \tfrac{69}{2} & \tfrac{941}{4} & \tfrac{2065}{2} \\[2pt]
+    177 & \tfrac{2065}{2} & 5755
+  \end{bmatrix}.
+\]
+
+\paragraph{Vetor $X\T\vy$.} A entrada $j$ é o produto interno da coluna $j$ com
+$\vy$:
+\begin{align*}
+  \textstyle\sum_i y_i &= 2{,}5 + 3{,}8 + 4{,}2 + 1{,}9 + 4{,}5 + 1{,}2 = 18{,}1, \\
+  \textstyle\sum_i x_{i1}y_i &= 12{,}5 + 26{,}6 + 37{,}8 + 6{,}65 + 36 + 2{,}4 = 121{,}95, \\
+  \textstyle\sum_i x_{i2}y_i &= 75 + 144{,}4 + 168 + 36{,}1 + 67{,}5 + 42 = 533,
+\end{align*}
+ou seja,
+$X\T\vy = (18{,}1;\ 121{,}95;\ 533)\T = \big(\tfrac{181}{10};\ \tfrac{2439}{20};\ 533\big)\T$.
+
+\paragraph{Eliminação gaussiana em $[X\T X\,|\,X\T\vy]$.} Usando frações para não
+acumular arredondamento:
+\[
+  \left[\begin{array}{ccc|c}
+    6 & \tfrac{69}{2} & 177 & \tfrac{181}{10} \\[2pt]
+    \tfrac{69}{2} & \tfrac{941}{4} & \tfrac{2065}{2} & \tfrac{2439}{20} \\[2pt]
+    177 & \tfrac{2065}{2} & 5755 & 533
+  \end{array}\right].
+\]
+\emph{Passo 1} (pivô $6$): $L_2 \leftarrow L_2 - \tfrac{23}{4}L_1$, pois
+$\tfrac{69/2}{6} = \tfrac{23}{4}$, e $L_3 \leftarrow L_3 - \tfrac{59}{2}L_1$, pois
+$\tfrac{177}{6} = \tfrac{59}{2}$:
+\begin{align*}
+  L_2:&\quad \tfrac{941}{4} - \tfrac{23}{4}\cdot\tfrac{69}{2} = \tfrac{1882 - 1587}{8} = \tfrac{295}{8}, &
+  L_3:&\quad \tfrac{2065}{2} - \tfrac{59}{2}\cdot\tfrac{69}{2} = \tfrac{4130 - 4071}{4} = \tfrac{59}{4}, \\
+      &\quad \tfrac{2065}{2} - \tfrac{23}{4}\cdot 177 = \tfrac{4130 - 4071}{4} = \tfrac{59}{4}, &
+      &\quad 5755 - \tfrac{59}{2}\cdot 177 = \tfrac{11510 - 10443}{2} = \tfrac{1067}{2}, \\
+      &\quad \tfrac{2439}{20} - \tfrac{23}{4}\cdot\tfrac{181}{10} = \tfrac{4878 - 4163}{40} = \tfrac{143}{8}; &
+      &\quad 533 - \tfrac{59}{2}\cdot\tfrac{181}{10} = \tfrac{10660 - 10679}{20} = -\tfrac{19}{20}.
+\end{align*}
+\emph{Passo 2} (pivô $\tfrac{295}{8}$): $L_3 \leftarrow L_3 - \tfrac25 L_2$, pois
+$\tfrac{59/4}{295/8} = \tfrac{472}{1180} = \tfrac25$:
+\[
+  \tfrac{1067}{2} - \tfrac25\cdot\tfrac{59}{4} = \tfrac{5335 - 59}{10} = \tfrac{2638}{5},
+  \qquad
+  -\tfrac{19}{20} - \tfrac25\cdot\tfrac{143}{8} = \tfrac{-19 - 143}{20} = -\tfrac{81}{10}.
+\]
+O sistema triangular resultante é
+\[
+  \left[\begin{array}{ccc|c}
+    6 & \tfrac{69}{2} & 177 & \tfrac{181}{10} \\[2pt]
+    0 & \tfrac{295}{8} & \tfrac{59}{4} & \tfrac{143}{8} \\[2pt]
+    0 & 0 & \tfrac{2638}{5} & -\tfrac{81}{10}
+  \end{array}\right],
+  \qquad
+  \det(X\T X) = 6\cdot\tfrac{295}{8}\cdot\tfrac{2638}{5} = \tfrac{233463}{2} = 116731{,}5 \neq 0 .
+\]
+
+\paragraph{Substituição regressiva.}
+\begin{align*}
+  \hat w_2 &= \frac{-81/10}{2638/5} = -\frac{81}{5276} \approx -0{,}015353, \\[4pt]
+  \hat w_1 &= \frac{\tfrac{143}{8} - \tfrac{59}{4}\hat w_2}{295/8}
+            = \frac{\tfrac{143}{8} + \tfrac{4779}{21104}}{295/8}
+            = \frac{377234 + 4779}{21104}\cdot\frac{8}{295}
+            = \frac{382013}{778210} \approx 0{,}490887, \\[4pt]
+  \hat w_0 &= \frac{\tfrac{181}{10} - \tfrac{69}{2}\hat w_1 - 177\,\hat w_2}{6}
+            = \frac{\tfrac{181}{10} - \tfrac{26358897}{1556420} + \tfrac{14337}{5276}}{6}
+            = \frac{302086/77821}{6}
+            = \frac{151043}{233463} \approx 0{,}646968 .
+\end{align*}
+Portanto
+\[
+  \boxed{\hw = \Big(\tfrac{151043}{233463};\ \tfrac{382013}{778210};\ -\tfrac{81}{5276}\Big)\T
+  \approx (0{,}6470;\ 0{,}4909;\ -0{,}0154)\T }
+\]
+e o modelo ajustado é $\hat y = 0{,}6470 + 0{,}4909\,x_1 - 0{,}0154\,x_2$. Nas unidades do
+problema, cada $10\,\mathrm{m}^2$ a mais de área média acrescenta cerca de
+R\$\,49 mil ao preço, e cada ano a mais de idade tira cerca de R\$\,1{,}5 mil. O
+intercepto corresponde a área e idade nulas, fora da faixa dos dados, e não tem
+interpretação direta.
+
+\paragraph{Valores ajustados e resíduos.} Com $\hy = X\hw$ e $\he = \vy - \hy$:
+\begin{center}
+  \small
+  \begin{tabular}{ccccccc}
+    \toprule
+    $i$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ \\
+    \midrule
+    $y_i$ & $2{,}5$ & $3{,}8$ & $4{,}2$ & $1{,}9$ & $4{,}5$ & $1{,}2$ \\
+    $\hat y_i$ & $2{,}6408$ & $3{,}4998$ & $4{,}4508$ & $2{,}0734$ & $4{,}3438$ & $1{,}0914$ \\
+    $\hat e_i$ & $-0{,}1408$ & $0{,}3002$ & $-0{,}2508$ & $-0{,}1734$ & $0{,}1562$ & $0{,}1086$ \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+A soma dos quadrados dos resíduos é
+$\norm{\he}_2^2 = \tfrac{11166407}{46692600} \approx 0{,}2391$. Como a soma total de
+quadrados é $\sum_i (y_i - \bar y)^2 = \tfrac{5417}{600} \approx 9{,}0283$, o
+coeficiente de determinação é $R^2 = 1 - 0{,}2391/9{,}0283 \approx 0{,}9735$: o
+plano explica cerca de $97\%$ da variação dos preços.
+
+%-------------------------------------------------------------------------------
+\subsection{Ortogonalidade do resíduo: $X\T\he = 0$}
+
+\begin{proposicao}\label{prop:q2-ortog}
+  Se $\hw$ satisfaz as equações normais, o resíduo $\he = \vy - X\hw$ satisfaz
+  $X\T\he = \bm 0$, isto é, $\he \perp \Col(X)$.
+\end{proposicao}
+\begin{proof}
+  $X\T\he = X\T(\vy - X\hw) = X\T\vy - X\T X\hw = X\T\vy - X\T\vy = \bm 0$, usando
+  $X\T X\hw = X\T\vy$. Como $X\T\he = \bm 0$ significa que $\he$ tem produto interno
+  nulo com cada coluna de $X$, ele é ortogonal a qualquer combinação linear
+  delas, ou seja, a todo o espaço $\Col(X)$.
+\end{proof}
+
+\paragraph{Consequências.}
+\begin{itemize}
+  \item A primeira linha de $X\T\he = \bm 0$ é $\bm 1\T\he = \sum_i \hat e_i = 0$: com
+        intercepto, os resíduos somam zero (confira na tabela).
+  \item $\hy = X\hw \in \Col(X)$, então $\hy\T\he = 0$: valores ajustados e resíduos
+        são ortogonais, e $\norm{\vy}^2 = \norm{\hy}^2 + \norm{\he}^2$.
+\end{itemize}
+
+\paragraph{Por que a ortogonalidade dá a menor distância.} Para qualquer
+$\vw\in\R^3$, escrevo
+\[
+  \vy - X\vw = \underbrace{(\vy - X\hw)}_{\he} + \underbrace{X(\hw - \vw)}_{\in\,\Col(X)} .
+\]
+Pela \cref{prop:q2-ortog}, as duas parcelas são ortogonais, e o teorema de Pitágoras
+dá
+\[
+  \norm{\vy - X\vw}_2^2 = \norm{\he}_2^2 + \norm{X(\hw - \vw)}_2^2 \;\ge\; \norm{\he}_2^2,
+\]
+com igualdade se, e somente se, $X\vw = X\hw$ (e, como $\rk(X) = 3$, se e somente se
+$\vw = \hw$). Ou seja, $\hy = X\hw$ é o \emph{pé da perpendicular} baixada de $\vy$ até
+$\Col(X)$: qualquer outro ponto $X\vw$ forma com $\hy$ e $\vy$ um triângulo retângulo
+cuja hipotenusa $\norm{\vy - X\vw}$ excede o cateto $\norm{\he}$.
+
+%-------------------------------------------------------------------------------
+\subsection{Predição e comparação com o $k$-NN}
+
+\paragraph{Predição linear (B.3).} Em $\vx_{\text{novo}} = (6{,}0;\ 20{,}0)\T$:
+\[
+  \hat y_{\text{lin}} = \hat w_0 + 6\,\hat w_1 + 20\,\hat w_2
+  = \frac{151043}{233463} + \frac{1146039}{389105} - \frac{405}{1319}
+  = \frac{3834907}{1167315} \approx 3{,}2852,
+\]
+isto é, cerca de R\$\,328{,}5 mil.
+
+\paragraph{Comparação.} O $3$-NN da Questão 1 previu
+$\hat y_{\text{kNN}} = \tfrac{1{,}9 + 4{,}5 + 2{,}5}{3} = \tfrac{89}{30} \approx 2{,}9667$,
+ou cerca de R\$\,296{,}7 mil. A diferença é
+$\hat y_{\text{lin}} - \hat y_{\text{kNN}} \approx 0{,}3186$ (cerca de R\$\,32 mil, ou
+$11\%$).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{q2_global_local.pdf}
+  \caption{Predições do OLS e do $3$-NN ao longo de dois cortes que passam por
+    $\vx_{\text{novo}}$ (linha pontilhada). Os pontos marcam
+    $\hat y_{\text{lin}} \approx 3{,}29$ e $\hat y_{\text{kNN}} \approx 2{,}97$.}
+  \label{fig:q2-global-local}
+\end{figure}
+
+\paragraph{Ajuste global paramétrico vs.\ local não paramétrico.} O OLS supõe uma
+forma fixa (um plano, $3$ parâmetros) estimada com \emph{todas} as amostras; depois do
+ajuste os dados podem ser descartados, a superfície é suave, extrapola (com risco) e os
+coeficientes são interpretáveis, mas há viés irredutível se a relação não for linear.
+O $k$-NN não supõe forma: o modelo é o próprio conjunto de treino, só as amostras $4$,
+$5$ e $1$ contam em $\vx_{\text{novo}}$, e a função prevista é constante por partes
+(degraus na \cref{fig:q2-global-local}), com variância alta para poucos dados.
+
+\paragraph{Por que os valores diferem aqui.} O plano vale, nos três vizinhos,
+$2{,}07$, $4{,}34$ e $2{,}64$ (média $3{,}02$, perto do $k$-NN): o OLS corrige essa média
+pelo deslocamento de $\vx_{\text{novo}}$ em relação a eles, e o $k$-NN não. Além disso,
+a vizinhança do $k$-NN é dominada pela idade (Questão 1), enquanto o OLS aprende que a
+área importa mais: em desvios-padrão, $\hat w_1 s_1 \approx 1{,}33$ contra
+$\abs{\hat w_2} s_2 \approx 0{,}16$. Com a idade fixa em $20$, o $3$-NN fica constante para
+toda área entre $1$ e $10$ (painel direito da \cref{fig:q2-global-local}): ignora
+justamente o atributo que mais explica o preço.
+
+%-------------------------------------------------------------------------------
+\subsection{Validação numérica}
+
+O script \texttt{src/questao2.py} calcula os postos por uma eliminação com
+pivoteamento escrita à mão e por \texttt{np.linalg.matrix\_rank}: ambas dão
+$\rk(X) = 3$, $\rk([X\,|\,\vy]) = 4$ e $\rk(\tilde X) = \rk(\tilde X\T\tilde X) = 3$.
+As equações normais são resolvidas com \texttt{np.linalg.solve} e o problema de mínimos
+quadrados com \texttt{np.linalg.lstsq}:
+\begin{center}
+  \small
+  \begin{tabular}{lcc}
+    \toprule
+    Conferência & Erro & Tolerância \\
+    \midrule
+    $X\T X$, $X\T\vy$ e $\det(X\T X)$ vs.\ valores exatos & $3{,}6\times10^{-15}$ & $10^{-12}$ \\
+    $\hw$ (\texttt{solve} e \texttt{lstsq}) vs.\ frações exatas & $6{,}0\times10^{-15}$ & $10^{-12}$ \\
+    $\norm{X\T\he}_\infty$ (\texttt{solve} / \texttt{lstsq}) & $4{,}1\times10^{-14}$ / $1{,}2\times10^{-12}$ & $10^{-10}$ \\
+    $\hat y_{\text{lin}}$ vs.\ $3834907/1167315$ & $1{,}3\times10^{-15}$ & $10^{-12}$ \\
+    $\tilde X\vw(t) = X\hw$ para vários $t$ & $2{,}7\times10^{-13}$ & $10^{-10}$ \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+O número de condição passa de $\kappa(X) \approx 121$ para
+$\kappa(X\T X) \approx 1{,}5\times10^{4}$, aproximadamente o quadrado; por isso
+\texttt{lstsq}, que usa a SVD de $X$ sem formar $X\T X$, é preferível em problemas mal
+condicionados (Questão 3).
+
+%-------------------------------------------------------------------------------
+\subsection{Discussão}
+
+\begin{itemize}
+  \item Com dados ruidosos o sistema é incompatível, e a regressão troca ``resolver
+        $X\vw = \vy$'' por ``projetar $\vy$ em $\Col(X)$''. A ortogonalidade
+        $X\T\he = \bm 0$ é ao mesmo tempo a condição de primeira ordem e a condição
+        geométrica de perpendicularidade.
+  \item A multicolinearidade exata não afeta as predições, que dependem só de
+        $\Col(X)$, mas destrói a unicidade dos coeficientes e torna $X\T X$ singular; o
+        Ridge (Questão 4) restaura a unicidade.
+\end{itemize}

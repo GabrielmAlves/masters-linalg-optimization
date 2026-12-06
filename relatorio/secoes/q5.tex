@@ -1,0 +1,549 @@
+\section{Questão 5 --- Convergência do gradiente descendente e regressão logística}
+\label{sec:questao5}
+
+Ao longo da questão, $f:\R^d \to \R$ é continuamente diferenciável, e quero
+minimizá-la em $\R^d$, sem restrições. Uso a norma euclidiana,
+$\norm{\cdot} = \norm{\cdot}_2$, e, para matrizes, a norma espectral induzida.
+
+\subsection{$L$-suavidade, majorante quadrático e lema da descida}
+
+\paragraph{Direção de maior descida (A.1).} Para $\vu$ unitário,
+$D_{\vu}f(\vw) = \frac{d}{dt}f(\vw + t\vu)\big|_{t=0} = \grad f(\vw)\T\vu$ pela regra da cadeia, e,
+por Cauchy--Schwarz, $\grad f\T\vu \ge -\norm{\grad f}\norm{\vu} = -\norm{\grad f}$, com igualdade
+se e só se $\vu = c\,\grad f$ com $c < 0$; a norma unitária força
+$\vu^\ast = -\grad f(\vw)/\norm{\grad f(\vw)}$, única solução de $\min_{\norm{\vu}=1}\grad f(\vw)\T\vu$
+(mesma prova da Questão 4, Parte A.3).
+
+\paragraph{Por que $\vw_{k+1} = \vw_k - \alpha\grad f(\vw_k)$.} Pela diferenciabilidade,
+$f(\vw - \alpha\grad f(\vw)) = f(\vw) - \alpha\norm{\grad f(\vw)}^2 + o(\alpha)$, e como $o(\alpha)/\alpha \to 0$,
+existe $\bar\alpha > 0$ com $f(\vw - \alpha\grad f(\vw)) < f(\vw)$ para $0 < \alpha < \bar\alpha$ sempre que
+$\grad f(\vw) \ne \bm 0$. Cada iteração anda na direção localmente mais favorável, e os pontos
+fixos são exatamente os pontos estacionários. O que isso \emph{não} diz é quão grande $\alpha$
+pode ser; é o que a $L$-suavidade resolve (A.2--A.4).
+
+\paragraph{$L$-suavidade (A.2).} $f$ é dita $L$-suave se o gradiente é
+$L$-Lipschitz:
+\[
+  \norm{\grad f(\vx) - \grad f(\vy)} \le L\,\norm{\vx - \vy}
+  \qquad \text{para todos } \vx, \vy \in \R^d .
+\]
+
+\begin{proposicao}\label{prop:q5-lsuave}
+Seja $f \in C^2(\R^d)$. Então $f$ é $L$-suave se, e somente se,
+$\norm{\hess f(\vw)}_2 \le L$ para todo $\vw$, isto é, se todos os autovalores da Hessiana
+satisfazem $\abs{\lambda_i(\hess f(\vw))} \le L$. Em particular, se $f$ é convexa
+($\hess f \succeq 0$), a condição é $\lmax(\hess f(\vw)) \le L$ para todo $\vw$.
+\end{proposicao}
+\begin{proof}
+\emph{($\Leftarrow$)} Fixe $\vx, \vy$ e aplique o teorema fundamental do cálculo a cada
+componente de $\bm\gamma(t) = \grad f(\vx + t(\vy - \vx))$, cuja derivada é
+$\bm\gamma'(t) = \hess f(\vx + t(\vy - \vx))(\vy - \vx)$:
+\[
+  \grad f(\vy) - \grad f(\vx) = \int_0^1 \hess f\bigl(\vx + t(\vy - \vx)\bigr)(\vy - \vx)\,dt .
+\]
+Pela desigualdade triangular para integrais e pela definição de norma induzida,
+\[
+  \norm{\grad f(\vy) - \grad f(\vx)}
+  \le \int_0^1 \norm*{\hess f\bigl(\vx + t(\vy - \vx)\bigr)}_2\,\norm{\vy - \vx}\,dt
+  \le \int_0^1 L\,\norm{\vy - \vx}\,dt = L\,\norm{\vy - \vx}.
+\]
+
+\emph{($\Rightarrow$)} Fixe $\vw$ e um vetor unitário $\vv$. Como $f \in C^2$, a derivada
+direcional do gradiente é
+\[
+  \hess f(\vw)\,\vv = \lim_{h\to0}\frac{\grad f(\vw + h\vv) - \grad f(\vw)}{h},
+\]
+e, pela $L$-suavidade, a norma de cada quociente é no máximo
+$L\norm{h\vv}/\abs{h} = L$. Passando ao limite (a norma é contínua),
+$\norm{\hess f(\vw)\vv} \le L$ para todo $\vv$ unitário, ou seja, $\norm{\hess f(\vw)}_2 \le L$.
+
+\emph{Autovalores.} A Hessiana é simétrica (teorema de Schwarz), então
+$\hess f(\vw) = Q\Lambda Q\T$ com $Q$ ortogonal, e
+$\norm{\hess f(\vw)}_2 = \max_{\norm{\vv}=1}\norm{Q\Lambda Q\T\vv} = \max_{\norm{\bm c}=1}\norm{\Lambda\bm c} = \max_i\abs{\lambda_i}$
+(com $\bm c = Q\T\vv$). Se $f$ é convexa, $\lambda_i \ge 0$ e $\max_i\abs{\lambda_i} = \lmax$.
+\end{proof}
+
+\begin{observacao}
+A equivalência com $\lmax(\hess f) \le L$, como no enunciado, é exata para $f$ convexa, caso de
+todas as funções desta questão. Sem convexidade é preciso controlar o lado negativo:
+$f(w) = -w^2$ tem $\lmax = -2$, mas seu gradiente é $2$-Lipschitz.
+\end{observacao}
+
+\paragraph{Majorante quadrático (A.3).}
+\begin{proposicao}[Majorante quadrático]\label{prop:q5-major}
+Se $f$ é $L$-suave, então para todos $\vx, \vy \in \R^d$,
+\[
+  f(\vy) \le f(\vx) + \grad f(\vx)\T(\vy - \vx) + \frac L2\norm{\vy - \vx}^2 .
+\]
+\end{proposicao}
+\begin{proof}
+Seja $g(t) = f(\vx + t(\vy - \vx))$, $t \in [0, 1]$. Pela regra da cadeia,
+$g'(t) = \grad f(\vx + t(\vy - \vx))\T(\vy - \vx)$, que é contínua. Pelo teorema
+fundamental do cálculo,
+\[
+  f(\vy) - f(\vx) = g(1) - g(0) = \int_0^1 \grad f\bigl(\vx + t(\vy - \vx)\bigr)\T(\vy - \vx)\,dt .
+\]
+Subtraindo $\grad f(\vx)\T(\vy - \vx) = \int_0^1 \grad f(\vx)\T(\vy - \vx)\,dt$ dos dois lados,
+\[
+  f(\vy) - f(\vx) - \grad f(\vx)\T(\vy - \vx)
+  = \int_0^1 \bigl[\grad f\bigl(\vx + t(\vy - \vx)\bigr) - \grad f(\vx)\bigr]\T(\vy - \vx)\,dt .
+\]
+Pela desigualdade de Cauchy--Schwarz e pela $L$-suavidade aplicada aos pontos
+$\vx + t(\vy - \vx)$ e $\vx$, que distam $t\norm{\vy - \vx}$,
+\[
+  \bigl[\grad f\bigl(\vx + t(\vy - \vx)\bigr) - \grad f(\vx)\bigr]\T(\vy - \vx)
+  \le L\,t\,\norm{\vy - \vx}\cdot\norm{\vy - \vx} = L\,t\,\norm{\vy - \vx}^2 .
+\]
+Integrando, $\int_0^1 L\,t\,dt = L/2$, o que dá a desigualdade.
+\end{proof}
+
+Geometricamente, o lado direito é um paraboloide de curvatura $L$ tangente a $f$ em $\vx$ e
+acima do gráfico de $f$. Para uma quadrática, a igualdade vale quando $\vy - \vx$ é
+autovetor de $\lmax$: a constante $L = \lmax$ não pode ser melhorada.
+
+\paragraph{Lema da descida (A.4).} Seja $\bm g_k = \grad f(\vw_k)$ e
+$\vw_{k+1} = \vw_k - \alpha\bm g_k$. Aplicando a \cref{prop:q5-major} com $\vx = \vw_k$ e
+$\vy = \vw_{k+1}$, ou seja, $\vy - \vx = -\alpha\bm g_k$:
+\[
+  f(\vw_{k+1}) \le f(\vw_k) + \bm g_k\T(-\alpha\bm g_k) + \frac L2\norm{-\alpha\bm g_k}^2
+  = f(\vw_k) - \alpha\Bigl(1 - \frac{L\alpha}{2}\Bigr)\norm{\bm g_k}^2 .
+  \tag{$\ast$}
+\]
+
+\begin{proposicao}[Lema da descida]\label{prop:q5-lema}
+Seja $f$ $L$-suave.
+\begin{enumerate}
+  \item Se $0 < \alpha < 2/L$, então $f(\vw_{k+1}) < f(\vw_k)$ sempre que $\bm g_k \ne \bm 0$.
+        Reciprocamente, se $\alpha \notin (0, 2/L)$, existe uma função $L$-suave e um ponto
+        com gradiente não nulo em que o passo não diminui $f$. Logo $(0, 2/L)$ é
+        exatamente o conjunto de passos que garantem descida estrita para toda
+        função $L$-suave.
+  \item O passo que maximiza a redução garantida por $(\ast)$ é $\alpha^\ast = 1/L$, e com ele
+        \[
+          f(\vw_{k+1}) \le f(\vw_k) - \frac{1}{2L}\norm{\grad f(\vw_k)}^2 .
+        \]
+\end{enumerate}
+\end{proposicao}
+\begin{proof}
+\emph{1, suficiência.} Se $0 < \alpha < 2/L$, então $\alpha > 0$ e $1 - L\alpha/2 > 0$, logo o
+coeficiente $\alpha(1 - L\alpha/2)$ em $(\ast)$ é positivo. Com $\norm{\bm g_k}^2 > 0$,
+$(\ast)$ dá $f(\vw_{k+1}) \le f(\vw_k) - \alpha(1 - L\alpha/2)\norm{\bm g_k}^2 < f(\vw_k)$.
+
+\emph{1, necessidade.} A cota $(\ast)$ sozinha não basta, porque é só uma cota superior;
+é preciso um exemplo. Seja $f(\vw) = \tfrac L2\norm{\vw}^2$, que é $L$-suave
+($\hess f = LI$). Então $\grad f(\vw) = L\vw$ e
+$\vw_{k+1} = \vw_k - \alpha L\vw_k = (1 - \alpha L)\vw_k$, de modo que
+\[
+  f(\vw_{k+1}) = (1 - \alpha L)^2 f(\vw_k).
+\]
+Para $\vw_k \ne \bm 0$ (gradiente não nulo), há descida estrita se e só se
+$(1 - \alpha L)^2 < 1$, isto é, $-1 < 1 - \alpha L < 1$, ou seja, $0 < \alpha < 2/L$. Com
+$\alpha = 2/L$, a iteração só troca o sinal, $\vw_{k+1} = -\vw_k$, e $f$ fica constante; com
+$\alpha > 2/L$ ou $\alpha \le 0$, $f$ não diminui (e para $\alpha > 2/L$ cresce
+geometricamente).
+
+\emph{2.} A redução garantida por $(\ast)$ é $\varphi(\alpha)\norm{\bm g_k}^2$, com
+$\varphi(\alpha) = \alpha - \tfrac L2\alpha^2$. Como $\varphi''(\alpha) = -L < 0$, $\varphi$ é côncava e
+seu máximo está no ponto crítico, $\varphi'(\alpha) = 1 - L\alpha = 0$, isto é, $\alpha^\ast = 1/L$.
+Nesse ponto, $\varphi(1/L) = \tfrac1L - \tfrac{L}{2}\cdot\tfrac{1}{L^2} = \tfrac{1}{2L}$, e $(\ast)$ vira
+$f(\vw_{k+1}) \le f(\vw_k) - \tfrac{1}{2L}\norm{\bm g_k}^2$.
+\end{proof}
+
+\noindent\begin{minipage}[c]{0.52\linewidth}
+\sloppy
+\paragraph{Ilustração numérica.} Na perda de mínimos quadrados do dataset D,
+$f(\vw) = \norm{X\vw - \vy}^2$, $\hess f = 2X\T X$ tem autovalores $\approx 0{,}808$, $97{,}1$ e
+$11\,894{,}6$, logo $L \approx 11\,894{,}6$. A partir de $\vw_0 = \bm 0$ (figura ao lado), com
+$\alpha = 0{,}5/L$, $1/L$ e $1{,}9/L$ a perda decresce em todo passo e satisfaz $(\ast)$; com
+$\alpha = 2/L$ ela estagna (o modo de $\lmax$ só troca de sinal), e com $2{,}05/L$ diverge. Mesmo
+com passos seguros a convergência é lenta, porque $\kappa(2X\T X) \approx 1{,}5\times10^4$: é o tema
+das Partes B e C.
+\end{minipage}\hfill
+\begin{minipage}[c]{0.45\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{q5_passos.pdf}
+  \captionof{figure}{GD em $\norm{X\vw - \vy}^2$ (dados brutos) com $\alpha = c/L$.}
+  \label{fig:q5-passos}
+\end{minipage}
+
+\subsection{Análise modal, passo ótimo e taxa de convergência}
+
+Nesta parte, $f(\vw) = \tfrac12\vw\T A\vw - \bm b\T\vw$, com $A = A\T \succ 0$ e autovalores
+$0 < \lmin = \lambda_d \le \dots \le \lambda_1 = \lmax$. O gradiente é $\grad f(\vw) = A\vw - \bm b$, e o
+único minimizador satisfaz $A\vw^\ast = \bm b$. Defino $\kappa = \lmax/\lmin$.
+
+\paragraph{Recorrência do erro (B.1).} Como $\bm b = A\vw^\ast$, o gradiente se escreve
+$\grad f(\vw) = A\vw - A\vw^\ast = A(\vw - \vw^\ast)$. Com $\ve_k = \vw_k - \vw^\ast$,
+\[
+  \ve_{k+1} = \vw_k - \alpha A(\vw_k - \vw^\ast) - \vw^\ast = \ve_k - \alpha A\ve_k = (I - \alpha A)\,\ve_k ,
+\]
+e, por indução, $\ve_k = (I - \alpha A)^k\ve_0$.
+
+\paragraph{Desacoplamento modal (B.2).} Pelo teorema espectral, $A = Q\Lambda Q\T$ com $Q$
+ortogonal ($Q\T Q = I$) e $\Lambda = \diag(\lambda_1, \dots, \lambda_d)$. Multiplicando a recorrência
+por $Q\T$ e usando $I = QQ\T$,
+\[
+  \tilde\ve_{k+1} = Q\T\ve_{k+1} = Q\T(QQ\T - \alpha Q\Lambda Q\T)\ve_k = (I - \alpha\Lambda)\,Q\T\ve_k = (I - \alpha\Lambda)\,\tilde\ve_k .
+\]
+Como $I - \alpha\Lambda$ é diagonal, a recorrência vetorial se separa em $d$ recorrências
+escalares independentes:
+\[
+  \tilde e_{k+1,i} = (1 - \alpha\lambda_i)\,\tilde e_{k,i},
+  \qquad\text{logo}\qquad
+  \tilde e_{k,i} = (1 - \alpha\lambda_i)^k\,\tilde e_{0,i},
+  \qquad i = 1, \dots, d .
+\]
+A componente $i$ do erro, medida na base dos autovetores (o ``modo'' $i$), converge
+para zero se e só se $\abs{1 - \alpha\lambda_i} < 1$, isto é, $0 < \alpha < 2/\lambda_i$. Para que todos os
+modos convirjam, é preciso $0 < \alpha < 2/\lmax$, o mesmo limite $2/L$ do lema da descida
+(aqui $L = \lmax$).
+
+\paragraph{Passo de Chebyshev (B.3).} O fator de contração do pior modo é
+$\rho(\alpha) = \max_i\abs{1 - \alpha\lambda_i}$.
+
+\begin{proposicao}\label{prop:q5-cheb}
+Para $\alpha > 0$, $\rho(\alpha) = \max\{1 - \alpha\lmin,\ \alpha\lmax - 1\}$, e
+\[
+  \alpha^\ast = \argmin_{\alpha > 0}\rho(\alpha) = \frac{2}{\lmax + \lmin},
+  \qquad
+  \rho^\ast = \rho(\alpha^\ast) = \frac{\lmax - \lmin}{\lmax + \lmin} = \frac{\kappa - 1}{\kappa + 1} .
+\]
+\end{proposicao}
+\begin{proof}
+\emph{Redução aos extremos.} Para $\alpha > 0$ fixo, $\lambda \mapsto 1 - \alpha\lambda$ é decrescente,
+então, para todo $i$, $a := 1 - \alpha\lmin \ge 1 - \alpha\lambda_i \ge 1 - \alpha\lmax =: b$. Logo
+$\abs{1 - \alpha\lambda_i} = \max\{1 - \alpha\lambda_i,\ \alpha\lambda_i - 1\} \le \max\{a, -b\}$, e esse valor é
+atingido em $\lambda_i = \lmin$ (se o máximo é $a$) ou em $\lambda_i = \lmax$ (se é $-b$). Assim,
+$\rho(\alpha) = \max\{1 - \alpha\lmin,\ \alpha\lmax - 1\}$.
+
+\emph{Minimização.} A função $\varphi_1(\alpha) = 1 - \alpha\lmin$ é estritamente decrescente e
+$\varphi_2(\alpha) = \alpha\lmax - 1$ é estritamente crescente. Elas se cruzam onde
+$1 - \alpha\lmin = \alpha\lmax - 1$, isto é, em $\alpha^\ast = 2/(\lmax + \lmin)$. Para $\alpha < \alpha^\ast$,
+$\rho(\alpha) \ge \varphi_1(\alpha) > \varphi_1(\alpha^\ast)$; para $\alpha > \alpha^\ast$,
+$\rho(\alpha) \ge \varphi_2(\alpha) > \varphi_2(\alpha^\ast)$. Logo o mínimo é único e vale
+\[
+  \rho^\ast = 1 - \frac{2\lmin}{\lmax + \lmin} = \frac{\lmax - \lmin}{\lmax + \lmin}
+  = \frac{\lmax/\lmin - 1}{\lmax/\lmin + 1} = \frac{\kappa - 1}{\kappa + 1}. \qedhere
+\]
+\end{proof}
+
+Com $\alpha^\ast$, os modos extremos contraem pelo mesmo fator ($\rho^\ast$ e $-\rho^\ast$), equilibrando o
+erro nos dois extremos de $[\lmin, \lmax]$, como nos polinômios de Chebyshev.
+
+\paragraph{Taxa em valor de função (B.4).}
+\begin{proposicao}
+Com $\alpha = \alpha^\ast$, $f(\vw_k) - f^\ast \le (\rho^\ast)^{2k}\,\bigl(f(\vw_0) - f^\ast\bigr)$.
+\end{proposicao}
+\begin{proof}
+Como $f$ é quadrática e $\grad f(\vw^\ast) = \bm 0$, a expansão de Taylor em torno de $\vw^\ast$
+é exata: $f(\vw) - f^\ast = \tfrac12\ve\T A\ve$, com $\ve = \vw - \vw^\ast$. Na base espectral,
+$\ve\T A\ve = \ve\T Q\Lambda Q\T\ve = \tilde\ve\T\Lambda\tilde\ve$, logo
+\[
+  f(\vw_k) - f^\ast = \frac12\sum_{i=1}^d \lambda_i\,\tilde e_{k,i}^2
+  = \frac12\sum_{i=1}^d \lambda_i\,(1 - \alpha^\ast\lambda_i)^{2k}\,\tilde e_{0,i}^2 .
+\]
+Pela \cref{prop:q5-cheb}, $(1 - \alpha^\ast\lambda_i)^2 \le (\rho^\ast)^2$ para todo $i$, e como
+$\lambda_i\tilde e_{0,i}^2 \ge 0$,
+\[
+  f(\vw_k) - f^\ast \le (\rho^\ast)^{2k}\,\frac12\sum_{i=1}^d \lambda_i\,\tilde e_{0,i}^2 = (\rho^\ast)^{2k}\bigl(f(\vw_0) - f^\ast\bigr). \qedhere
+\]
+\end{proof}
+
+Para reduzir o erro em valor de função por um fator $\varepsilon$, bastam
+$k \ge \ln(1/\varepsilon)/(2\ln(1/\rho^\ast))$ iterações. Quando $\kappa$ é grande,
+$\ln(1/\rho^\ast) = \ln\frac{\kappa+1}{\kappa-1} \approx 2/\kappa$, logo $k \approx \tfrac\kappa4\ln(1/\varepsilon)$: o número de
+iterações cresce linearmente com o número de condição.
+
+\paragraph{No dataset D.} A perda de mínimos quadrados da Parte A se escreve
+\[
+  \norm{X\vw - \vy}^2 = \tfrac12\vw\T(2X\T X)\vw - (2X\T\vy)\T\vw + \vy\T\vy,
+\]
+ou seja, $A = 2X\T X$ e $\bm b = 2X\T\vy$, com $\vw^\ast = \hw$ da Questão 2. Os autovalores de $A$ são
+$\approx 0{,}8084$, $97{,}12$ e $11\,894{,}57$, então
+\[
+  \kappa \approx 1{,}471\times10^4,
+  \qquad
+  \alpha^\ast = \frac{2}{\lmax + \lmin} \approx 1{,}681\times10^{-4},
+  \qquad
+  \rho^\ast = \frac{\kappa - 1}{\kappa + 1} \approx 0{,}999864 .
+\]
+Com $\rho^\ast$ tão perto de $1$, reduzir $f - f^\ast$ por um fator $10^{-10}$ exigiria cerca de
+$84\,700$ iterações. Depois de $2000$ iterações com $\alpha^\ast$, a razão
+$(f(\vw_k) - f^\ast)/(f(\vw_0) - f^\ast)$ é só $0{,}461$ (a cota $(\rho^\ast)^{4000}$ vale $0{,}581$).
+
+%-------------------------------------------------------------------------------
+\subsection{Ziguezague, padronização e pré-condicionamento de Jacobi}
+
+\paragraph{Geometria do ziguezague (C.1).} As curvas de nível de
+$f - f^\ast = \tfrac12\tilde\ve\T\Lambda\tilde\ve$ são elipsoides com semieixos proporcionais a
+$1/\sqrt{\lambda_i}$, alinhados com os autovetores. Com $\kappa$ grande, eles são muito
+alongados: um vale estreito e comprido, longo na direção de $\lmin$ e estreito na de
+$\lmax$. O gradiente é perpendicular à curva de nível, e não aponta para o centro. Na
+base espectral, $\grad f = Q\Lambda\tilde\ve$: a componente de cada modo é multiplicada por $\lambda_i$,
+de modo que a direção de $\lmax$ (atravessando o vale) domina, e a de $\lmin$ (ao longo do
+vale, em direção a $\vw^\ast$) quase some (num ponto em que os modos extremos têm a mesma
+energia, $\cos\angle(\grad f, \ve) = 2\sqrt\kappa/(\kappa+1)$, ou $89{,}06^\circ$ no dataset D). Pela análise
+modal, o modo de $\lmax$ tem fator $1 - \alpha\lmax$ perto de $-1$: troca de sinal a cada iteração, e
+o iterado quica de uma parede do vale para a outra. O modo de $\lmin$ tem fator perto de
+$+1$ e quase não avança. Esse é o ziguezague da \cref{fig:q5-bruto}(a).
+
+\paragraph{Padronização como mudança de escala (C.2).} Sejam $\bar x_j$ as médias, $X_c$ a
+matriz $6\times2$ dos atributos centrados e $s_j^2 = \tfrac1N\sum_n(x_{nj} - \bar x_j)^2$ (a convenção
+$1/N$ dá diagonal unitária para $H = \tfrac1N X_c\T X_c$, como pede o item; com $N - 1$, $\kappa$ não
+muda). Com
+$D = \diag(s_1^2, s_2^2)$ e $\tilde X = X_c D^{-1/2}$, ou seja, $\tilde x_{nj} = (x_{nj} - \bar x_j)/s_j$:
+\[
+  \tilde H = \frac1N\tilde X\T\tilde X = \frac1N D^{-1/2}X_c\T X_c D^{-1/2} = D^{-1/2}HD^{-1/2},
+\]
+\[
+  \tilde H_{jk} = \frac{H_{jk}}{s_js_k} = \frac{\sum_n (x_{nj} - \bar x_j)(x_{nk} - \bar x_k)}{\sqrt{\sum_n (x_{nj} - \bar x_j)^2\,\sum_n (x_{nk} - \bar x_k)^2}},
+\]
+que é exatamente o coeficiente de correlação de Pearson amostral entre os atributos $j$
+e $k$. Em particular, $\tilde H_{jj} = H_{jj}/s_j^2 = 1$.
+
+No dataset D, com $\bar x_1 = 5{,}75$ e $\bar x_2 = 29{,}5$, os desvios são
+\begin{gather*}
+  \bm x_1 - \bar x_1 = (-0{,}75;\ 1{,}25;\ 3{,}25;\ -2{,}25;\ 2{,}25;\ -3{,}75), \\
+  \bm x_2 - \bar x_2 = (0{,}5;\ 8{,}5;\ 10{,}5;\ -10{,}5;\ -14{,}5;\ 5{,}5),
+\end{gather*}
+e
+\begin{align*}
+  \textstyle\sum (x_1 - \bar x_1)^2 &= 0{,}5625 + 1{,}5625 + 10{,}5625 + 5{,}0625 + 5{,}0625 + 14{,}0625 = 36{,}875 = \tfrac{295}{8}, \\
+  \textstyle\sum (x_2 - \bar x_2)^2 &= 0{,}25 + 72{,}25 + 110{,}25 + 110{,}25 + 210{,}25 + 30{,}25 = 533{,}5 = \tfrac{1067}{2}, \\
+  \textstyle\sum (x_1 - \bar x_1)(x_2 - \bar x_2) &= -0{,}375 + 10{,}625 + 34{,}125 + 23{,}625 - 32{,}625 - 20{,}625 = 14{,}75 = \tfrac{59}{4}.
+\end{align*}
+(Conferindo com as somas da Questão 2: $235{,}25 - 6\cdot5{,}75^2 = 36{,}875$, e assim por diante.)
+Logo $s_1^2 = 295/48 \approx 6{,}146$, $s_2^2 = 1067/12 \approx 88{,}92$ e
+\[
+  \tilde H = \begin{bmatrix} 1 & r \\ r & 1 \end{bmatrix},
+  \qquad
+  r = \frac{59/4}{\sqrt{(295/8)(1067/2)}} = \frac{59}{\sqrt{314\,765}} \approx 0{,}1052 .
+\]
+Com a coluna de uns, $\tilde X_{\text{proj}} = [\,\bm 1 \;|\; \tilde X\,]$. Como as colunas padronizadas
+têm soma zero e $\sum_n\tilde x_{nj}^2 = N$,
+\[
+  2\tilde X_{\text{proj}}\T\tilde X_{\text{proj}} =
+  \begin{bmatrix} 12 & 0 & 0 \\ 0 & 12 & 12r \\ 0 & 12r & 12 \end{bmatrix},
+\]
+com autovalores $12$ (autovetor $\ve_1$) e $12(1 \pm r)$ (autovetores $(0;1;\pm1)/\sqrt2$). Então
+\[
+  \kappa(2\tilde X_{\text{proj}}\T\tilde X_{\text{proj}}) = \frac{1 + r}{1 - r} \approx 1{,}235
+  \qquad\text{contra}\qquad
+  \kappa(2X\T X) \approx 1{,}471\times10^4 \text{ nos dados brutos,}
+\]
+uma redução de quatro ordens de grandeza. E o fator ótimo da Parte B fica
+$\rho^\ast = \frac{\kappa-1}{\kappa+1} = r \approx 0{,}105$: bastam $\lceil \ln(10^{10})/(2\ln(1/r))\rceil = 6$ iterações para
+reduzir $f - f^\ast$ por $10^{-10}$, contra $\approx 84\,700$ nos dados brutos. A melhora tem duas
+fontes: centralizar desacopla o intercepto dos pesos (só isso já leva $\kappa$ a $14{,}65$, para os
+dois pesos), e dividir por $s_j$ iguala as escalas de área e idade.
+
+\paragraph{Equivalência com Jacobi (C.3).} Para os dados centrados, a perda é
+$f_c(\vw) = \norm{X_c\vw - \vy_c}^2$, com $\vy_c = \vy - \bar y\bm 1$. Nos dados padronizados,
+$\tilde f(\tilde\vw) = \norm{\tilde X\tilde\vw - \vy_c}^2 = f_c(D^{-1/2}\tilde\vw)$, pois $\tilde X = X_cD^{-1/2}$. Pela regra
+da cadeia, $\grad\tilde f(\tilde\vw) = D^{-1/2}\grad f_c(D^{-1/2}\tilde\vw)$. O gradiente descendente nos
+dados padronizados é
+\[
+  \tilde\vw_{k+1} = \tilde\vw_k - \alpha D^{-1/2}\grad f_c(D^{-1/2}\tilde\vw_k).
+\]
+Multiplicando por $D^{-1/2}$ e definindo $\vw_k = D^{-1/2}\tilde\vw_k$ (os coeficientes nas unidades
+originais),
+\[
+  \vw_{k+1} = \vw_k - \alpha D^{-1}\grad f_c(\vw_k),
+  \qquad\text{isto é,}\qquad
+  w_{k+1,j} = w_{k,j} - \frac{\alpha}{s_j^2}\,\frac{\partial f_c}{\partial w_j}(\vw_k).
+\]
+É o gradiente descendente pré-condicionado $\vw_{k+1} = \vw_k - \alpha M\inv\grad f_c(\vw_k)$ com
+$M = D = \diag(H)$, a diagonal da Hessiana normalizada $H = \tfrac1N X_c\T X_c$. Esse é o
+pré-condicionador de Jacobi: cada coordenada recebe o passo efetivo $\alpha/s_j^2$,
+inversamente proporcional à sua curvatura. As duas sequências são a mesma, em
+coordenadas diferentes. Com o intercepto, a padronização é a mudança de variáveis afim
+$\vw = T\tilde\vw$, e o mesmo argumento dá o pré-condicionador $TT\T$, cujo bloco dos pesos
+continua sendo $D\inv$.
+
+%-------------------------------------------------------------------------------
+\subsection{Regressão logística: gradiente, Hessiana e convexidade}
+
+Com os dados padronizados e a coluna de uns, $\vx_n = (1;\ \tilde x_{n1};\ \tilde x_{n2})$, e rótulos
+$c_n \in \{0, 1\}$ (classes $c = (0;0;1;0;1;0)$), o modelo é $\hat y_n = \sigma(\vw\T\vx_n)$, com
+$\sigma(z) = 1/(1 + e^{-z})$, e a perda é
+\[
+  L(\vw) = -\frac1N\sum_{n=1}^N\bigl[c_n\ln\hat y_n + (1 - c_n)\ln(1 - \hat y_n)\bigr] + \lambda\norm{\vw}^2,
+  \qquad \lambda = 0{,}1 .
+\]
+Sigo o enunciado e penalizo também o intercepto $w_0$.
+
+\paragraph{Derivada da sigmoide.} Como $\sigma(z) = (1 + e^{-z})\inv$,
+\[
+  \sigma'(z) = \frac{e^{-z}}{(1 + e^{-z})^2} = \frac{1}{1 + e^{-z}}\cdot\frac{e^{-z}}{1 + e^{-z}} = \sigma(z)\bigl(1 - \sigma(z)\bigr),
+\]
+pois $1 - \sigma(z) = e^{-z}/(1 + e^{-z})$.
+
+\paragraph{Gradiente (D.1).} Seja $\ell_n(z) = -[c_n\ln\sigma(z) + (1 - c_n)\ln(1 - \sigma(z))]$, de modo que
+$L(\vw) = \tfrac1N\sum_n\ell_n(z_n) + \lambda\norm{\vw}^2$ com $z_n = \vw\T\vx_n$. Derivando em $z$,
+\[
+  \ell_n'(z) = -\Bigl[c_n\frac{\sigma(1 - \sigma)}{\sigma} - (1 - c_n)\frac{\sigma(1 - \sigma)}{1 - \sigma}\Bigr]
+  = -\bigl[c_n(1 - \sigma) - (1 - c_n)\sigma\bigr] = \sigma(z) - c_n .
+\]
+Pela regra da cadeia multivariada, com $\grad_{\vw}z_n = \vx_n$ e $\grad\norm{\vw}^2 = 2\vw$,
+\[
+  \grad L(\vw) = \frac1N\sum_{n=1}^N \ell_n'(z_n)\,\vx_n + 2\lambda\vw
+  = \frac1N\sum_{n=1}^N(\hat y_n - c_n)\,\vx_n + 2\lambda\vw
+  = \frac1N X\T(\hat\vy - \bm c) + 2\lambda\vw,
+\]
+em que a última igualdade é a mesma passagem da Questão 4: $\sum_n a_n\vx_n = X\T\bm a$.
+
+\paragraph{Ausência de forma fechada (D.2).} A condição de otimalidade é
+$\tfrac1N\sum_n\bigl(\sigma(\vw\T\vx_n) - c_n\bigr)\vx_n + 2\lambda\vw = \bm 0$. Nos mínimos quadrados,
+$\grad L = \bm 0$ é o sistema linear $X\T X\vw = X\T\vy$. Aqui $\vw$ aparece dentro e fora de
+exponenciais: as equações são transcendentes, o mapa $\vw \mapsto \grad L(\vw)$ não é afim e sua
+Hessiana muda com $\vw$. Já o caso só com intercepto, $\sigma(w) = \bar c - 2\lambda w$, iguala uma
+sigmoide a uma reta e não tem solução elementar. Por isso uso métodos iterativos.
+
+\paragraph{Hessiana (D.3).} Derivando $\grad L$ mais uma vez, com
+$\grad_{\vw}\hat y_n = \sigma'(z_n)\vx_n = \hat y_n(1 - \hat y_n)\vx_n$,
+\[
+  \hess L(\vw) = \frac1N\sum_{n=1}^N\hat y_n(1 - \hat y_n)\,\vx_n\vx_n\T + 2\lambda I = \frac1N X\T SX + 2\lambda I,
+\]
+com $S = \diag\bigl(\hat y_1(1 - \hat y_1), \dots, \hat y_N(1 - \hat y_N)\bigr)$.
+\begin{proposicao}
+Para todo $\vw$, $S \succeq 0$ e $\hess L(\vw) \succeq 2\lambda I \succ 0$. Logo $L$ é fortemente convexa,
+tem um único minimizador global $\hat\vw$, e o gradiente descendente com $\alpha = 1/L_s$, em que
+$L_s = \lmax(X\T X)/(4N) + 2\lambda$, satisfaz
+$L(\vw_k) - L(\hat\vw) \le (1 - 2\lambda/L_s)^k\,\bigl(L(\vw_0) - L(\hat\vw)\bigr)$.
+\end{proposicao}
+\begin{proof}
+\emph{$S \succeq 0$.} Cada $s_n = \hat y_n(1 - \hat y_n)$ é positivo, porque $\hat y_n \in (0, 1)$. Então
+$\bm a\T S\bm a = \sum_n s_na_n^2 \ge 0$. Com $\bm a = X\vv$: $\vv\T X\T SX\vv = (X\vv)\T S(X\vv) \ge 0$, e
+$\vv\T\hess L\,\vv \ge 2\lambda\norm{\vv}^2$.
+
+\emph{Existência e unicidade.} Como a entropia cruzada é $\ge 0$, $L(\vw) \ge \lambda\norm{\vw}^2 \to \infty$: o
+conjunto $\{L \le L(\bm 0)\}$ é compacto e a função contínua $L$ atinge nele o mínimo global. Pela
+Taylor com resto integral e $\hess L \succeq \mu I$ ($\mu = 2\lambda$),
+$L(\vy) \ge L(\vx) + \grad L(\vx)\T(\vy - \vx) + \tfrac\mu2\norm{\vy - \vx}^2$ $(\ast\ast)$; com $\vx = \hat\vw$ (gradiente nulo),
+qualquer outro $\vw'$ tem $L(\vw') > L(\hat\vw)$.
+
+\emph{Taxa.} Como $s_n \le \tfrac14$, $\hess L \preceq \tfrac{1}{4N}X\T X + 2\lambda I$: $L$ é $L_s$-suave
+(\cref{prop:q5-lsuave}). Minimizando os dois lados de $(\ast\ast)$ em $\vy$ obtém-se
+$\norm{\grad L(\vx)}^2 \ge 2\mu\,(L(\vx) - L^\ast)$, que, no lema da descida com $\alpha = 1/L_s$, dá
+$L(\vw_{k+1}) - L^\ast \le L(\vw_k) - L^\ast - \norm{\grad L(\vw_k)}^2/(2L_s) \le (1 - \mu/L_s)(L(\vw_k) - L^\ast)$.
+\end{proof}
+
+\paragraph{Por que $\lambda > 0$ é necessário em dados separáveis.} Se existe $\vw_s$ com
+$\vw_s\T\vx_n > 0$ quando $c_n = 1$ e $< 0$ quando $c_n = 0$, sem regularização cada termo ao longo
+de $t\vw_s$ é $\ln(1 + e^{-t\abs{\vw_s\T\vx_n}}) \to 0$, então $\inf L = 0$; mas $L(\vw) > 0$ para todo
+$\vw$ finito: \emph{não existe minimizador}, o GD faz $\norm{\vw_k} \to \infty$ e a Hessiana tende a zero
+($s_n \to 0$). O dataset D é separável (``área $x_1 > 7{,}5$'' acerta as seis amostras), e com
+$\lambda = 0$ o script observa $\norm{\vw_k} \approx 8{,}6;\ 15{,}4;\ 22{,}8;\ 30{,}3$ para $k = 10^2, \dots, 10^5$.
+O termo $\lambda\norm{\vw}^2$ torna $L$ coerciva e devolve um minimizador único e finito.
+
+\paragraph{Treinamento por gradiente descendente (D.4).} O enunciado não fixa passo nem
+inicialização. Usei $\vw_0 = \bm 0$ e o passo $\alpha = 1/L_s$ do lema da descida, com
+\[
+  L_s = \frac{\lmax(\tilde X_{\text{proj}}\T\tilde X_{\text{proj}})}{4N} + 2\lambda = \frac{6(1 + r)}{24} + 0{,}2 = \frac{1 + r}{4} + 0{,}2 \approx 0{,}4763,
+  \qquad \alpha \approx 2{,}0996,
+\]
+e $2000$ iterações (o número da Dica). A taxa garantida é $1 - \mu/L_s \approx 0{,}58$ por
+iteração, e o gradiente chega a $\norm{\grad L(\hat\vw)}_\infty \approx 3\times10^{-17}$. O resultado coincide
+com o método de Newton (usado só como referência independente) até $10^{-16}$:
+\[
+  \hat\vw \approx (-0{,}4154;\ 0{,}9067;\ -0{,}2299) \quad\text{(coordenadas padronizadas)},
+  \qquad L(\hat\vw) \approx 0{,}4918 .
+\]
+Em unidades originais ($T\hat\vw$), o modelo é
+$\mathrm{logit}\,P(c = 1\mid\vx) \approx -1{,}799 + 0{,}3657\,x_1 - 0{,}0244\,x_2$: a área aumenta a chance
+de classe 1, e a idade diminui um pouco.
+
+\begin{center}
+  \small
+  \begin{tabular}{ccccccc}
+    \toprule
+    Amostra & 1 & 2 & 3 & 4 & 5 & 6 \\
+    \midrule
+    $c_n$ & 0 & 0 & 1 & 0 & 1 & 0 \\
+    $\hat y_n = P(c = 1\mid\vx_n)$ & $0{,}3314$ & $0{,}4587$ & $0{,}6265$ & $0{,}2724$ & $0{,}6816$ & $0{,}1277$ \\
+    $\hat c_n$ (limiar $0{,}5$) & 0 & 0 & 1 & 0 & 1 & 0 \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+A acurácia de treino é $6/6 = 100\%$, com probabilidades moderadas (entre $0{,}13$ e $0{,}68$)
+mesmo com dados separáveis: a penalidade mantém o modelo longe da saturação.
+
+%-------------------------------------------------------------------------------
+\subsection{Gradiente descendente: dados brutos vs.\ padronizados}
+
+Seguindo a Dica, rodei $2000$ iterações de gradiente descendente com $\vw_0 = \bm 0$ e
+$\alpha = 1/L$ (o $L$ de cada problema), com e sem padronização, para os mínimos quadrados
+e para a logística (\cref{fig:q5-bruto}).
+
+\begin{center}
+  \small
+  \begin{tabular}{lcc}
+    \toprule
+    & Bruto & Padronizado \\
+    \midrule
+    MQ: $\kappa(2X\T X)$ & $1{,}471\times10^4$ & $1{,}235$ \\
+    MQ: $f(\vw_{2000}) - f^\ast$ \;/\; $\norm{\vw_{2000} - \hw}_\infty$ & $0{,}118$ \;/\; $0{,}539$ & $\approx 10^{-16}$ \;/\; $1{,}1\times10^{-16}$ \\
+    Logística: $L_s$ \;/\; $\kappa(\hess L)$ no ótimo & $248{,}0$ \;/\; $722$ & $0{,}476$ \;/\; $1{,}34$ \\
+    Logística: $L(\vw_{2000}) - L^\ast$ & $2{,}1\times10^{-4}$ & $\approx 0$ \\
+    Logística: acurácia de treino & $100\%$ & $100\%$ \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+Nos mínimos quadrados os dois problemas têm o mesmo ótimo ($T\tilde\vw^\ast = \hw$ da Questão 2) e
+a diferença é só de velocidade: padronizado, o erro chega ao arredondamento em $8$
+iterações; bruto, após $2000$ os pesos ainda estão a $0{,}54$ do ótimo, oscilando entre as
+paredes do vale (a faixa grossa da \cref{fig:q5-bruto}a). Na logística os ótimos \emph{diferem},
+porque a penalidade não é invariante à escala (penalizar $w_1$ por m² não é penalizar
+$\tilde w_1$ por desvio-padrão); cada curva é comparada com o próprio ótimo, obtido por Newton.
+No caso bruto, $2\lambda I$ limita $\kappa(\hess L)$ a $722$, mas o passo $1/248$ ainda é pequeno para as
+direções de curvatura $\approx 0{,}2$. A acurácia é $100\%$ nos dois casos, mas só o padronizado
+chega ao ótimo.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{q5_bruto_padronizado.pdf}
+  \caption{Gradiente descendente com $\alpha = 1/L$ e $2000$ iterações, a partir de $\vw_0 = \bm 0$.
+    (a) Trajetórias nos pesos $(w_1, w_2)$, em coordenadas originais, sobre as curvas de
+    nível de $\min_{w_0}\norm{X\vw - \vy}^2$; a bruta oscila transversalmente (faixa grossa), a
+    padronizada chega em poucos passos. (b) $f(\vw_k) - f^\ast$ nos mínimos quadrados.
+    (c) $L(\vw_k) - L^\ast$ na logística, cada problema comparado com o próprio ótimo.}
+  \label{fig:q5-bruto}
+\end{figure}
+
+%-------------------------------------------------------------------------------
+\subsection{Validação numérica}
+
+O script \texttt{src/questao5.py} tem uma função por parte (\texttt{parte\_a} a
+\texttt{parte\_d}); a perda logística é avaliada na forma estável
+$\ln(1 + e^{\mp z})$ (\texttt{np.logaddexp}). Principais conferências:
+\begin{center}
+  \small
+  \begin{tabular}{lcc}
+    \toprule
+    Conferência & Erro & Tolerância \\
+    \midrule
+    A: Lipschitz e majorante ($10^4$ pares); $(\ast)$ com $\alpha = 0{,}5/L$, $1/L$, $1{,}9/L$ & $1{,}4\times10^{-14}$ & $10^{-12}$ \\
+    B: recorrência modal ($2000$ passos); $f - f^\ast \le (\rho^\ast)^{2k}(f_0 - f^\ast)$ & $7{,}8\times10^{-15}$ & $10^{-10}$ \\
+    C: $\tilde H$ com diagonal $1$ e $\tilde H_{12} = r$; $\kappa = (1+r)/(1-r)$ & $3{,}6\times10^{-15}$ & $10^{-13}$ \\
+    C: GD padronizado $=$ GD com Jacobi (trajetórias) & $8{,}0\times10^{-15}$ & $10^{-12}$ \\
+    D: $\grad L$, $\hess L$ vs.\ diferenças centrais ($h = 10^{-5}$); $\lmin(\hess L) \ge 2\lambda$ & $1{,}4\times10^{-10}$ & $10^{-9}$ \\
+    D: $\norm{\grad L(\hat\vw)}_\infty$ após $2000$ iterações; GD $=$ Newton & $1{,}1\times10^{-16}$ & $10^{-12}$ \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+%-------------------------------------------------------------------------------
+\subsection{Discussão}
+
+\begin{itemize}
+  \item $L$ é a maior curvatura de $f$: o passo precisa ficar abaixo de $2/L$, e $1/L$
+        maximiza a descida garantida. Cada modo contrai por $1 - \alpha\lambda_i$, o melhor fator
+        possível é $(\kappa-1)/(\kappa+1)$, e o número de iterações cresce como $\kappa$.
+  \item No dataset D, escalas diferentes e intercepto não centrado dão $\kappa \approx 1{,}5\times10^4$; a
+        padronização, um pré-condicionador de Jacobi disfarçado, leva $\kappa$ a $1{,}24$ e
+        $\rho^\ast$ à própria correlação $r \approx 0{,}105$: de dezenas de milhares de iterações para menos de dez.
+  \item Na logística a estrutura é a mesma: $2\lambda I \preceq \hess L \preceq (\tfrac{1}{4N}X\T X + 2\lambda)I$, e a
+        regularização garante a existência do minimizador (D é separável) e fixa a taxa
+        linear, ao preço de depender da parametrização.
+\end{itemize}
